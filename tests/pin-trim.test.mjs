@@ -16,7 +16,7 @@ test('formatPinInput trims whitespace and formats PIN to 4 digits', () => {
 
 test('server-side loginSchema trims PIN before validation', () => {
   const result = loginSchema.safeParse({
-    identifier: '123456',
+    email: 'member@example.com',
     pin: '  4321  ',
   });
   assert.equal(result.success, true);

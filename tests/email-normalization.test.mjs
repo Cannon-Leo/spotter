@@ -1,7 +1,8 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { formatEmailInput, formatIdentifierInput } from '../app/auth/view.ts';
+import { formatEmailInput } from '../app/auth/view.ts';
+import { loginSchema } from '../src/server/validation/schemas.ts';
 
 test('formatEmailInput normalizes mixed-case and uppercase emails to lowercase', () => {
   // Uppercase domain and local part
@@ -17,11 +18,13 @@ test('formatEmailInput normalizes mixed-case and uppercase emails to lowercase',
   assert.equal(formatEmailInput(' user @ domain . com '), 'user@domain.com');
 });
 
-test('formatIdentifierInput only lowercases when an @ symbol is present', () => {
-  // 6-digit numeric member number is untouched
-  assert.equal(formatIdentifierInput('123456'), '123456');
-  assert.equal(formatIdentifierInput(' 123456 '), '123456 ');
-
-  // Email format is normalized to lowercase
-  assert.equal(formatIdentifierInput('User@Example.COM'), 'user@example.com');
+test('server-side loginSchema trims and lowercases the email before lookup', () => {
+  const result = loginSchema.safeParse({
+    email: '  Chioma.Okonkwo@SpotterGym.COM  ',
+    pin: '1234',
+  });
+  assert.equal(result.success, true);
+  if (result.success) {
+    assert.equal(result.data.email, 'chioma.okonkwo@spottergym.com');
+  }
 });

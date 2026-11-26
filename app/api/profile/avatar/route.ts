@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getMemberSession } from '@/server/auth/session';
 import { getMemberAvatar, saveMemberAvatar } from '@/server/private/profile';
 import { avatarUploadSchema, formatZodError } from '@/server/validation/schemas';
+import { RATE_LIMITS, withRateLimit } from '@/server/http/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,7 +49,7 @@ export async function GET() {
  * against the actual first bytes in saveMemberAvatar, and anything over 2 MB is
  * refused before it reaches the database.
  */
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   try {
     const session = await getMemberSession();
 
@@ -98,3 +99,5 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export const POST = withRateLimit([RATE_LIMITS.shared, RATE_LIMITS.avatarUpload], handlePost);

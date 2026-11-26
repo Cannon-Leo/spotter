@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { DM_Sans } from 'next/font/google';
+import Providers from './providers';
 import '../styles/tokens.css';
 import '../styles/globals.css';
 
@@ -70,7 +71,7 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/icon.svg" />
       </head>
       <body>
-        {children}
+        <Providers>{children}</Providers>
         {process.env.NODE_ENV !== 'production' ? (
           <div
             data-build-chip={BUILD_STAMP}

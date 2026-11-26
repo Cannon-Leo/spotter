@@ -30,18 +30,6 @@ export function formatPinInput(value: string): string {
 }
 
 /**
- * One field accepts either a member number or an email. Only the email form is
- * case insensitive, so the value is lowered only once it contains an "@".
- * Members have no letter case preference otherwise: a member number is digits.
- */
-export function formatIdentifierInput(value: string): string {
-  const withoutLeadingSpace = value.replace(/^\s+/, '');
-  return withoutLeadingSpace.includes('@')
-    ? formatEmailInput(withoutLeadingSpace)
-    : withoutLeadingSpace;
-}
-
-/**
  * FR-4: one stable device ID per browser, created on first use. The server
  * binds the session to it and revokes any session held by another device.
  */

@@ -10,34 +10,34 @@ import {
   formatZodError,
 } from '../src/server/validation/schemas.ts';
 
-test('loginSchema validates identifier and 4-digit PIN', () => {
-  // Empty identifier
-  const emptyId = loginSchema.safeParse({ identifier: '', pin: '1234' });
-  assert.equal(emptyId.success, false);
-  if (!emptyId.success) {
-    assert.equal(formatZodError(emptyId.error), 'Enter your member number or email address.');
+test('loginSchema validates email and 4-digit PIN', () => {
+  // Empty email
+  const emptyEmail = loginSchema.safeParse({ email: '', pin: '1234' });
+  assert.equal(emptyEmail.success, false);
+  if (!emptyEmail.success) {
+    assert.equal(formatZodError(emptyEmail.error), 'Enter your email address.');
+  }
+
+  // Malformed email
+  const invalidEmail = loginSchema.safeParse({ email: 'not-an-email', pin: '1234' });
+  assert.equal(invalidEmail.success, false);
+  if (!invalidEmail.success) {
+    assert.equal(formatZodError(invalidEmail.error), 'Enter a valid email address.');
   }
 
   // Invalid PIN (not 4 digits)
-  const invalidPin = loginSchema.safeParse({ identifier: '123456', pin: '12a' });
+  const invalidPin = loginSchema.safeParse({ email: 'user@example.com', pin: '12a' });
   assert.equal(invalidPin.success, false);
   if (!invalidPin.success) {
     assert.equal(formatZodError(invalidPin.error), 'Enter your four digit PIN.');
   }
 
-  // Valid with identifier
-  const valid = loginSchema.safeParse({ identifier: ' 123456 ', pin: '1234' });
+  // Valid: email is trimmed and lowercased, PIN is trimmed
+  const valid = loginSchema.safeParse({ email: ' User@Example.COM ', pin: ' 1234 ' });
   assert.equal(valid.success, true);
   if (valid.success) {
-    assert.equal(valid.data.identifier, '123456');
+    assert.equal(valid.data.email, 'user@example.com');
     assert.equal(valid.data.pin, '1234');
-  }
-
-  // Valid with legacy email fallback
-  const validEmail = loginSchema.safeParse({ email: ' user@example.com ', pin: '5678' });
-  assert.equal(validEmail.success, true);
-  if (validEmail.success) {
-    assert.equal(validEmail.data.identifier, 'user@example.com');
   }
 });
 

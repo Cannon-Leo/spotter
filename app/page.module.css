@@ -1821,3 +1821,61 @@
 .profileSecondaryBtn:hover {
   background-color: var(--color-surface-container-high);
 }
+
+/* ---------- account deletion / danger zone ---------- */
+
+.accountDangerZone {
+  width: 100%;
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--color-error) 35%, var(--color-outline-variant));
+  border-radius: var(--radius-xl);
+  background-color: color-mix(in srgb, var(--color-error) 4%, var(--color-surface));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.accountDangerTitle {
+  margin: 0;
+  font-family: var(--typography-title-medium-font-family);
+  font-size: var(--typography-title-medium-font-size);
+  font-weight: 700;
+  color: var(--color-on-surface);
+}
+
+.accountDangerText {
+  margin: 0;
+  font-family: var(--typography-body-small-font-family);
+  font-size: var(--typography-body-small-font-size);
+  line-height: 1.6;
+  color: var(--color-on-surface-variant);
+}
+
+.accountDangerForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.accountDangerBtn {
+  align-self: flex-start;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-error);
+  font-family: var(--typography-label-large-font-family);
+  font-size: var(--typography-label-large-font-size);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.accountDangerBtn:hover {
+  background-color: color-mix(in srgb, var(--color-error) 10%, transparent);
+}
+
+.accountDangerBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

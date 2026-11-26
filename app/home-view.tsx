@@ -9,21 +9,14 @@ import StripedBackground from './striped-background';
 import SpotterLogo from './spotter-logo';
 import PrivacyView from './privacy-view';
 import TermsView from './terms-view';
-
-interface MemberSessionInfo {
-  id: string;
-  memberNumber?: string;
-  name?: string;
-  email?: string;
-  effectiveTier: 'Basic' | 'Premium';
-  /** False until the member has set her own name in the app. */
-  profileCompleted?: boolean;
-  hasAvatar?: boolean;
-  avatarUrl?: string | null;
-  nameChangesUsed?: number;
-  nameChangesRemaining?: number;
-  nameChangeWindowEndsAt?: string | null;
-}
+import { formatPinInput } from './auth/view';
+import {
+  useAuthSession,
+  useCancelAccountDeletionMutation,
+  useLogoutMutation,
+  useRequestAccountDeletionMutation,
+  useUpdateAuthMember,
+} from './auth/state';
 
 /** Matches NAME_CHANGE_LIMIT on the server. Shown as "x of 4 left". */
 const NAME_CHANGE_LIMIT = 4;
@@ -31,6 +24,17 @@ const NAME_CHANGE_LIMIT = 4;
 const AVATAR_MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 /** The server stores whatever it is given; the browser keeps it small. */
 const AVATAR_MAX_DIMENSION = 512;
+
+/** Shows the grace-period end as a plain calendar date. */
+function formatDeletionDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'the scheduled date';
+  return date.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
 
 function loadImageElement(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -165,7 +169,14 @@ const FEATURES = [
 ];
 
 export default function SpotterHome() {
-  const [session, setSession] = useState<MemberSessionInfo | null>(null);
+  // The session is server state, so TanStack Query owns it. There is no local
+  // copy to drift: `session` is derived from the cached query on every render.
+  const { data: authState } = useAuthSession();
+  const session = authState?.authenticated ? authState.member : null;
+  const updateAuthMember = useUpdateAuthMember();
+  const logoutMutation = useLogoutMutation();
+  const requestDeletion = useRequestAccountDeletionMutation();
+  const cancelDeletion = useCancelAccountDeletionMutation();
   const [activeView, setActiveView] = useState<'home' | 'privacy' | 'terms'>('home');
   const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -182,6 +193,12 @@ export default function SpotterHome() {
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [profileMessage, setProfileMessage] = useState<string | null>(null);
 
+  // Account deletion danger zone. The request needs the PIN again; the grace
+  // period is reversible until the nightly sweep anonymizes the account.
+  const [deletionConfirmOpen, setDeletionConfirmOpen] = useState(false);
+  const [deletionPin, setDeletionPin] = useState('');
+  const [deletionError, setDeletionError] = useState<string | null>(null);
+
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const menuCloseRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -192,22 +209,6 @@ export default function SpotterHome() {
   const nameEditInputRef = useRef<HTMLInputElement>(null);
 
   const selectedQuestion = GYM_QUESTIONS.find((q) => q.id === selectedQuestionId);
-
-  // Check session on mount
-  useEffect(() => {
-    async function checkSession() {
-      try {
-        const res = await fetch('/api/auth/session');
-        const data = await res.json();
-        if (data.authenticated && data.member) {
-          setSession(data.member);
-        }
-      } catch {
-        // Visitor mode
-      }
-    }
-    checkSession();
-  }, []);
 
   // Helper to detect if a name is a placeholder from test scripts or initial desk issue
   function isPlaceholderName(name?: string | null): boolean {
@@ -368,10 +369,46 @@ export default function SpotterHome() {
     }
   };
 
-  // Handle Logout
+  // Handle Logout. The mutation revokes the server session and clears every
+  // cached query so private member data does not survive in memory.
   async function handleLogout() {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    setSession(null);
+    try {
+      await logoutMutation.mutateAsync();
+    } catch (err) {
+      setProfileMessage(
+        err instanceof Error ? err.message : 'Sign out failed. Try again.'
+      );
+    }
+  }
+
+  async function handleRequestDeletion(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setDeletionError(null);
+
+    try {
+      const result = await requestDeletion.mutateAsync(deletionPin.trim());
+      setDeletionPin('');
+      setDeletionConfirmOpen(false);
+      setProfileMessage(
+        `Your account is scheduled for deletion on ${formatDeletionDate(result.deletionScheduledFor)}. Sign in before then to cancel.`
+      );
+    } catch (err) {
+      setDeletionError(
+        err instanceof Error ? err.message : 'We could not schedule the deletion just now.'
+      );
+    }
+  }
+
+  async function handleCancelDeletion() {
+    setDeletionError(null);
+    try {
+      await cancelDeletion.mutateAsync();
+      setProfileMessage('Account deletion cancelled. Nothing was removed.');
+    } catch (err) {
+      setDeletionError(
+        err instanceof Error ? err.message : 'We could not cancel the deletion just now.'
+      );
+    }
   }
 
   function openProfileModal() {
@@ -399,11 +436,7 @@ export default function SpotterHome() {
         throw new Error(data?.error || 'We could not save that picture. Try again.');
       }
 
-      setSession((previous) =>
-        previous
-          ? { ...previous, hasAvatar: true, avatarUrl: data.member.avatarUrl }
-          : previous
-      );
+      updateAuthMember({ hasAvatar: true, avatarUrl: data.member.avatarUrl });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'We could not save that picture.';
       if (profileModalOpen) {
@@ -433,18 +466,13 @@ export default function SpotterHome() {
     nameChangesRemaining: number;
     nameChangeWindowEndsAt: string | null;
   }) {
-    setSession((previous) =>
-      previous
-        ? {
-            ...previous,
-            name: member.name,
-            profileCompleted: true,
-            nameChangesUsed: member.nameChangesUsed,
-            nameChangesRemaining: member.nameChangesRemaining,
-            nameChangeWindowEndsAt: member.nameChangeWindowEndsAt,
-          }
-        : previous
-    );
+    updateAuthMember({
+      name: member.name,
+      profileCompleted: true,
+      nameChangesUsed: member.nameChangesUsed,
+      nameChangesRemaining: member.nameChangesRemaining,
+      nameChangeWindowEndsAt: member.nameChangeWindowEndsAt,
+    });
   }
 
   async function saveName(fullName: string): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -945,6 +973,109 @@ export default function SpotterHome() {
                     Manage Password
                   </button>
                 </div>
+
+                {/* Account deletion: reversible until the nightly sweep runs. */}
+                <section
+                  className={styles.accountDangerZone}
+                  aria-labelledby="account-danger-title"
+                >
+                  <h2 id="account-danger-title" className={styles.accountDangerTitle}>
+                    Account
+                  </h2>
+
+                  {session.deletionScheduledFor ? (
+                    <>
+                      <p className={styles.accountDangerText}>
+                        Your account is scheduled for deletion on{' '}
+                        <strong>{formatDeletionDate(session.deletionScheduledFor)}</strong>.
+                        Until then you can cancel and keep everything.
+                      </p>
+                      {deletionError && (
+                        <p className={styles.profileModalError} role="alert">
+                          {deletionError}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        className={styles.profileSecondaryBtn}
+                        onClick={handleCancelDeletion}
+                        disabled={cancelDeletion.isPending}
+                      >
+                        {cancelDeletion.isPending ? 'Cancelling…' : 'Cancel deletion'}
+                      </button>
+                    </>
+                  ) : deletionConfirmOpen ? (
+                    <form
+                      className={styles.accountDangerForm}
+                      onSubmit={handleRequestDeletion}
+                    >
+                      <p className={styles.accountDangerText}>
+                        This schedules your account for deletion after a 14 day grace
+                        period. Enter your PIN to confirm. You can cancel any time before
+                        then.
+                      </p>
+                      <label className={styles.profileField}>
+                        <span className={styles.profileFieldLabel}>Four digit PIN</span>
+                        <input
+                          className={styles.profileFieldInput}
+                          value={deletionPin}
+                          onChange={(event) =>
+                            setDeletionPin(formatPinInput(event.target.value))
+                          }
+                          inputMode="numeric"
+                          autoComplete="current-password"
+                          maxLength={4}
+                          required
+                          disabled={requestDeletion.isPending}
+                        />
+                      </label>
+                      {deletionError && (
+                        <p className={styles.profileModalError} role="alert">
+                          {deletionError}
+                        </p>
+                      )}
+                      <div className={styles.profileModalActions}>
+                        <button
+                          type="submit"
+                          className={styles.accountDangerBtn}
+                          disabled={requestDeletion.isPending}
+                        >
+                          {requestDeletion.isPending ? 'Scheduling…' : 'Schedule deletion'}
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.profileSecondaryBtn}
+                          onClick={() => {
+                            setDeletionConfirmOpen(false);
+                            setDeletionPin('');
+                            setDeletionError(null);
+                          }}
+                          disabled={requestDeletion.isPending}
+                        >
+                          Keep my account
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <p className={styles.accountDangerText}>
+                        Deleting your account removes your profile, attendance, and
+                        private records after a 14 day grace period. Payment records are
+                        kept for seven years as the law requires.
+                      </p>
+                      <button
+                        type="button"
+                        className={styles.accountDangerBtn}
+                        onClick={() => {
+                          setDeletionConfirmOpen(true);
+                          setDeletionError(null);
+                        }}
+                      >
+                        Delete my account
+                      </button>
+                    </>
+                  )}
+                </section>
               </div>
             </main>
           ) : (

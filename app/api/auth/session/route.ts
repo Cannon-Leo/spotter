@@ -43,6 +43,7 @@ export async function GET() {
         nameChangesUsed: profile.nameChangesUsed,
         nameChangesRemaining: profile.nameChangesRemaining,
         nameChangeWindowEndsAt: profile.nameChangeWindowEndsAt?.toISOString() ?? null,
+        deletionScheduledFor: profile.deletionScheduledFor?.toISOString() ?? null,
       },
     });
   } catch (err) {

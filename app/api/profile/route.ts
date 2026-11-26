@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getMemberSession } from '@/server/auth/session';
 import { updateMemberName } from '@/server/private/profile';
 import { formatZodError, profileNameSchema } from '@/server/validation/schemas';
+import { RATE_LIMITS, withRateLimit } from '@/server/http/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,7 @@ export const dynamic = 'force-dynamic';
  * a name; any id it tries to send is ignored. The four changes per two month
  * limit is enforced by updateMemberName, not by the browser.
  */
-export async function PATCH(req: NextRequest) {
+async function handlePatch(req: NextRequest) {
   try {
     const session = await getMemberSession();
 
@@ -73,3 +74,5 @@ export async function PATCH(req: NextRequest) {
     );
   }
 }
+
+export const PATCH = withRateLimit([RATE_LIMITS.shared, RATE_LIMITS.profileName], handlePatch);

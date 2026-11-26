@@ -4,7 +4,8 @@ import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import styles from '../auth.module.css';
-import { formatIdentifierInput, formatPinInput, getOrCreateDeviceId } from './view';
+import { formatEmailInput, formatPinInput, getOrCreateDeviceId } from './view';
+import { useLoginMutation } from './state';
 
 function CautionIcon() {
   return (
@@ -27,22 +28,31 @@ function CautionIcon() {
 }
 
 const PIN_PATTERN = /^\d{4}$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export default function LoginForm() {
   const router = useRouter();
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
   const [pin, setPin] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [touched, setTouched] = useState({ identifier: false, pin: false });
+  const [touched, setTouched] = useState({ email: false, pin: false });
+  const loginMutation = useLoginMutation();
 
-  const identifierRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
   const pinRef = useRef<HTMLInputElement>(null);
 
-  const identifierEmpty = touched.identifier && !identifier.trim();
+  const emailEmpty = touched.email && !email.trim();
+  const emailInvalid =
+    touched.email && Boolean(email.trim()) && !EMAIL_PATTERN.test(email.trim());
   const pinEmpty = touched.pin && !pin.trim();
   const pinInvalid = touched.pin && Boolean(pin.trim()) && !PIN_PATTERN.test(pin.trim());
+
+  // Carry whatever she typed into the reset form, so she never retypes it.
+  const typedEmail = email.trim().toLowerCase();
+  const forgotPinHref = typedEmail
+    ? `/auth?view=reset-password&email=${encodeURIComponent(typedEmail)}`
+    : '/auth?view=reset-password';
 
   function markTouched(field: keyof typeof touched) {
     setTouched((prev) => ({ ...prev, [field]: true }));
@@ -50,12 +60,21 @@ export default function LoginForm() {
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
+    if (loginMutation.isPending) return;
     setError('');
 
-    if (!identifier.trim()) {
-      setTouched((prev) => ({ ...prev, identifier: true }));
-      identifierRef.current?.focus();
-      setError('Please enter your member number or email address.');
+    const normalizedEmail = formatEmailInput(email).trim().toLowerCase();
+    if (!normalizedEmail) {
+      setTouched((prev) => ({ ...prev, email: true }));
+      emailRef.current?.focus();
+      setError('Please enter your email address.');
+      return;
+    }
+
+    if (!EMAIL_PATTERN.test(normalizedEmail)) {
+      setTouched((prev) => ({ ...prev, email: true }));
+      emailRef.current?.focus();
+      setError('Please enter a valid email address.');
       return;
     }
 
@@ -67,29 +86,20 @@ export default function LoginForm() {
       return;
     }
 
-    setSubmitting(true);
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          identifier: formatIdentifierInput(identifier).trim(),
-          pin: trimmedPin,
-          deviceId: getOrCreateDeviceId(),
-        }),
+      await loginMutation.mutateAsync({
+        email: normalizedEmail,
+        pin: trimmedPin,
+        deviceId: getOrCreateDeviceId(),
       });
-
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Those details do not match our records.');
-      } else {
-        router.push('/');
-        router.refresh();
-      }
-    } catch {
-      setError('An error occurred during sign in. Please try again.');
-    } finally {
-      setSubmitting(false);
+      router.push('/');
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'An error occurred during sign in. Please try again.'
+      );
     }
   }
 
@@ -117,34 +127,51 @@ export default function LoginForm() {
 
         <form onSubmit={handleLogin} className={styles.form}>
           <div className={styles.formGroup}>
-            <label htmlFor="loginIdentifier" className={styles.formLabel}>
-              Member Number or Email
+            <label htmlFor="loginEmail" className={styles.formLabel}>
+              Email Address
             </label>
             <input
-              id="loginIdentifier"
-              name="identifier"
-              type="text"
-              placeholder="123456 or chioma@example.com"
-              value={identifier}
+              id="loginEmail"
+              name="email"
+              type="email"
+              placeholder="chioma@example.com"
+              value={email}
               onChange={(e) => {
-                setIdentifier(formatIdentifierInput(e.target.value));
+                // Trim and lowercase as the member types, so the value sent to
+                // the server is exactly the stored Member.email form.
+                setEmail(formatEmailInput(e.target.value));
                 if (error) setError('');
               }}
-              onBlur={() => markTouched('identifier')}
-              ref={identifierRef}
-              className={`${styles.formInput} ${identifierEmpty ? styles.inputInvalid : ''}`}
-              autoComplete="username"
+              onBlur={() => {
+                setEmail((value) => formatEmailInput(value).trim().toLowerCase());
+                markTouched('email');
+              }}
+              ref={emailRef}
+              className={`${styles.formInput} ${emailEmpty || emailInvalid ? styles.inputInvalid : ''}`}
+              autoComplete="email"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
+              inputMode="email"
               autoFocus
               required
-              aria-invalid={identifierEmpty}
-              aria-describedby={identifierEmpty ? 'loginIdentifierError' : undefined}
+              aria-invalid={emailEmpty || emailInvalid}
+              aria-describedby={
+                emailEmpty
+                  ? 'loginEmailError'
+                  : emailInvalid
+                    ? 'loginEmailFormatError'
+                    : undefined
+              }
             />
-            {identifierEmpty && (
-              <span id="loginIdentifierError" className={styles.fieldError} role="alert">
+            {emailEmpty && (
+              <span id="loginEmailError" className={styles.fieldError} role="alert">
                 <CautionIcon /> This field must not be empty
+              </span>
+            )}
+            {emailInvalid && (
+              <span id="loginEmailFormatError" className={styles.fieldError} role="alert">
+                <CautionIcon /> Enter a valid email address
               </span>
             )}
           </div>
@@ -154,14 +181,9 @@ export default function LoginForm() {
               <label htmlFor="loginPin" className={styles.formLabel}>
                 4-digit PIN
               </label>
-              <a
-                href="https://wa.me/?text=Hello%20Front%20Desk,%20I%20need%20a%20PIN%20reset%20for%20my%20Spotter%20account"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.forgotLink}
-              >
+              <Link href={forgotPinHref} className={styles.forgotLink}>
                 Forgot PIN?
-              </a>
+              </Link>
             </div>
             <div className={styles.passwordWrapper}>
               <input
@@ -205,10 +227,10 @@ export default function LoginForm() {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={loginMutation.isPending}
             className={styles.submitBtn}
           >
-            {submitting ? 'Signing in...' : 'Log In'}
+            {loginMutation.isPending ? 'Signing in...' : 'Log In'}
           </button>
         </form>
       </div>

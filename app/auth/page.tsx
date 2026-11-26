@@ -7,10 +7,10 @@ import styles from '../auth.module.css';
 import LoginForm from './login-form';
 import CreateAccountForm from './create-account-form';
 import ResetPasswordView from './reset-password-view';
-import { parseAuthView, type AuthView } from './view';
+import { formatEmailInput, parseAuthView, type AuthView } from './view';
 
 interface AuthPageProps {
-  searchParams: Promise<{ view?: string | string[] }>;
+  searchParams: Promise<{ view?: string | string[]; email?: string | string[] }>;
 }
 
 const VIEW_META: Record<AuthView, { title: string; description: string }> = {
@@ -46,6 +46,14 @@ export default async function AuthPage({ searchParams }: AuthPageProps) {
   const view = parseAuthView(params.view);
   const isReset = view === 'reset-password';
 
+  // Only the reset form uses a carried email. It is normalised the same way the
+  // login field is, then capped so a crafted URL cannot pass a huge string.
+  const rawEmail = Array.isArray(params.email) ? params.email[0] : params.email;
+  const carriedEmail =
+    isReset && typeof rawEmail === 'string'
+      ? formatEmailInput(rawEmail).slice(0, 254)
+      : '';
+
   return (
     <div className={styles.authPageRoot}>
       <StripedBackground variant="subtle" />
@@ -71,7 +79,7 @@ export default async function AuthPage({ searchParams }: AuthPageProps) {
         {/* One form at a time, chosen from the requested view */}
         {view === 'login' && <LoginForm />}
         {view === 'create-account' && <CreateAccountForm />}
-        {view === 'reset-password' && <ResetPasswordView />}
+        {view === 'reset-password' && <ResetPasswordView initialEmail={carriedEmail} />}
       </div>
 
       {isReset && <Footer />}

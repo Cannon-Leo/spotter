@@ -1,9 +1,27 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
 import Link from 'next/link';
 import styles from '../auth.module.css';
 import SpotterLogo from '../spotter-logo';
+import { formatEmailInput } from './view';
 
-export default function ResetPasswordView() {
+interface ResetPasswordViewProps {
+  /** Carried from the login field when she clicks "Forgot PIN?". */
+  initialEmail?: string;
+}
+
+export default function ResetPasswordView({ initialEmail = '' }: ResetPasswordViewProps) {
+  const [email, setEmail] = useState(initialEmail);
+
+  // The front desk needs the account's email in the message. The reset itself
+  // only happens after they verify her identity, as the steps below explain.
+  const normalizedEmail = formatEmailInput(email).trim();
+  const message = normalizedEmail
+    ? `Hello Front Desk, I need a PIN reset code for my Spotter account. Email: ${normalizedEmail}`
+    : 'Hello Front Desk, I need a PIN reset code for my Spotter account';
+  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(message)}`;
+
   return (
     <div className={styles.authCard}>
       <div className={styles.cardHeader}>
@@ -18,6 +36,32 @@ export default function ResetPasswordView() {
       </div>
 
       <div className={styles.cardBody} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <div className={styles.formGroup}>
+          <label htmlFor="resetEmail" className={styles.formLabel}>
+            Email Address
+          </label>
+          <input
+            id="resetEmail"
+            name="email"
+            type="email"
+            placeholder="chioma@example.com"
+            value={email}
+            onChange={(event) => setEmail(formatEmailInput(event.target.value))}
+            onBlur={() => setEmail((value) => formatEmailInput(value).trim())}
+            className={styles.formInput}
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            inputMode="email"
+          />
+          <span className={styles.fieldHint}>
+            {initialEmail
+              ? 'Filled in from your login. Change it if it is not the address on your account.'
+              : 'Use the address on your Spotter account so the front desk can find you.'}
+          </span>
+        </div>
+
         <div
           style={{
             backgroundColor: 'var(--color-surface-container-low)',
@@ -39,7 +83,7 @@ export default function ResetPasswordView() {
         </div>
 
         <a
-          href="https://wa.me/?text=Hello%20Front%20Desk,%20I%20need%20a%20PIN%20reset%20code%20for%20my%20Spotter%20account"
+          href={whatsappHref}
           target="_blank"
           rel="noopener noreferrer"
           className={styles.submitBtn}

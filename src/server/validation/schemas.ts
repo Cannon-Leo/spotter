@@ -6,26 +6,39 @@ export function formatZodError(error: z.ZodError): string {
   return error.issues[0]?.message || 'Invalid form input.';
 }
 
-export const loginSchema = z
-  .object({
-    identifier: z.string().optional(),
-    email: z.string().optional(),
-    pin: z
-      .string({ message: 'Enter your four digit PIN.' })
-      .trim()
-      .regex(/^\d{4}$/, 'Enter your four digit PIN.'),
-    deviceId: z.string().optional(),
-  })
-  .transform((data) => ({
-    ...data,
-    identifier: (data.identifier?.trim() || data.email?.trim() || ''),
-  }))
-  .refine((data) => data.identifier.length > 0, {
-    message: 'Enter your member number or email address.',
-    path: ['identifier'],
-  });
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/**
+ * FR-6: login is keyed by the member's email address. The address is trimmed
+ * and lowercased here as well as in the form, because the database stores
+ * Member.email lower case and a mixed case copy would miss the lookup.
+ */
+export const loginSchema = z.object({
+  email: z
+    .string({ message: 'Enter your email address.' })
+    .trim()
+    .min(1, 'Enter your email address.')
+    .max(320, 'That email address is too long.')
+    .regex(EMAIL_PATTERN, 'Enter a valid email address.')
+    .transform((val) => val.toLowerCase()),
+  pin: z
+    .string({ message: 'Enter your four digit PIN.' })
+    .trim()
+    .regex(/^\d{4}$/, 'Enter your four digit PIN.'),
+  deviceId: z.string().trim().optional(),
+});
 
 export type LoginInput = z.infer<typeof loginSchema>;
+
+/** Destructive action: the member re-enters her PIN to confirm. */
+export const accountDeletionSchema = z.object({
+  pin: z
+    .string({ message: 'Enter your four digit PIN.' })
+    .trim()
+    .regex(/^\d{4}$/, 'Enter your four digit PIN.'),
+});
+
+export type AccountDeletionInput = z.infer<typeof accountDeletionSchema>;
 
 export const activateSchema = z.object({
   code: z
