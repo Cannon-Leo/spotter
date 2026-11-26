@@ -236,6 +236,13 @@ model Member {
   joinedAt              DateTime  @default(now()) @db.Date
   expiryDate            DateTime  @db.Date
   cancelledAt           DateTime?
+  // Account deletion. The request is reversible during the grace period; the
+  // nightly sweep anonymizes the row and deletes non-financial records after
+  // deletionScheduledFor passes. deletedAt marks the anonymized tombstone that
+  // still carries the retained Payment and LedgerEntry rows.
+  deletionRequestedAt   DateTime?
+  deletionScheduledFor  DateTime?
+  deletedAt             DateTime?
   pinHash               String?   @db.VarChar(255) // Argon2id, see FR-3
   deviceId              String?   @db.VarChar(128) // last bound device, see FR-4
   activatedAt           DateTime?
@@ -274,6 +281,8 @@ model Member {
   @@unique([gymId, email])
   @@index([gymId, expiryDate])
   @@index([gymId, cancelledAt])
+  @@index([deletionScheduledFor])
+  @@index([deletedAt])
   @@index([gymId, lastName, firstName])
   @@index([gymId, phone])
 }
@@ -625,4 +634,17 @@ model Handoff {
   @@index([staffId, createdAt])
   @@index([memberId, createdAt])
   @@index([reason, createdAt])
+}
+
+/// PRIVATE. Infrastructure only: never searched and never joined to a member.
+/// One row per IP, policy scope and fixed window. The key is an HMAC of the
+/// client address, not the address itself, so no raw IP is stored. Rows are
+/// removed once expiresAt passes.
+model RateLimitCounter {
+  key         String   @id @db.VarChar(128)
+  count       Int      @default(0)
+  windowStart DateTime
+  expiresAt   DateTime
+
+  @@index([expiresAt])
 }

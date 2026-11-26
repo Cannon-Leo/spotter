@@ -1,5 +1,9 @@
 import { prisma } from '../db/client';
-import { MemberRecordDto, toMemberRecord } from '../membership/member';
+import {
+  isAccountDeletionDue,
+  MemberRecordDto,
+  toMemberRecord,
+} from '../membership/member';
 import { NAME_CHANGE_WINDOW_MS } from './profile';
 
 /**
@@ -33,7 +37,8 @@ export async function getMemberProfile(memberId: string): Promise<MemberRecordDt
 
   // Nothing was read, so there is nothing to log. The foreign key on
   // PrivateAccessLog.targetMemberId also makes this the only valid choice.
-  if (!member) return null;
+  // A purged or overdue account reads nothing, even if a stale session exists.
+  if (!member || member.deletedAt || isAccountDeletionDue(member)) return null;
 
   await prisma.privateAccessLog.create({
     data: {

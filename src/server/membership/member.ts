@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../db/client';
 import crypto from 'crypto';
 import { hash as argonHash, verify as argonVerify } from '@node-rs/argon2';
@@ -28,6 +29,11 @@ export interface MemberRecordDto {
   nameChangesRemaining: number;
   /** When the next change is allowed, only when the limit is reached. */
   nameChangeWindowEndsAt?: Date;
+  /** Set when the member has asked for deletion and the grace period is running. */
+  deletionRequestedAt?: Date;
+  deletionScheduledFor?: Date;
+  /** Set once the nightly sweep has anonymized the row. */
+  deletedAt?: Date;
 }
 
 export type MembershipStatus = 'ACTIVE' | 'GRACE' | 'EXPIRED' | 'CANCELLED';
@@ -38,12 +44,31 @@ export type ActivateResult =
 
 export type AuthenticateResult =
   | { ok: true; member: MemberRecordDto }
-  | { ok: false; reason: 'invalid' | 'locked' };
+  | { ok: false; reason: 'invalid' | 'locked' | 'unverified' };
 
 const PIN_ATTEMPT_LIMIT = 5;
 const PIN_ATTEMPT_WINDOW_MS = 24 * 60 * 60 * 1000;
 const PIN_LOCK_MS = 15 * 60 * 1000;
 const PIN_HARD_LIMIT = 10;
+
+/** The reversible window between a deletion request and the nightly purge. */
+export const ACCOUNT_DELETION_GRACE_DAYS = 14;
+const ACCOUNT_DELETION_GRACE_MS =
+  ACCOUNT_DELETION_GRACE_DAYS * 24 * 60 * 60 * 1000;
+
+/**
+ * True once the grace period has elapsed. The daily sweep uses the same rule,
+ * and login/session reads use it so an overdue account stops working even if
+ * the job has not run yet that day.
+ */
+export function isAccountDeletionDue(
+  member: { deletionScheduledFor?: Date | null },
+  now: Date = new Date()
+): boolean {
+  return member.deletionScheduledFor !== null &&
+    member.deletionScheduledFor !== undefined &&
+    member.deletionScheduledFor.getTime() <= now.getTime();
+}
 
 /**
  * FR-3: Argon2id with the OWASP baseline parameters. @node-rs/argon2 defaults
@@ -148,6 +173,9 @@ type MemberWithGym = {
   joinedAt: Date;
   expiryDate: Date;
   cancelledAt: Date | null;
+  deletionRequestedAt?: Date | null;
+  deletionScheduledFor?: Date | null;
+  deletedAt?: Date | null;
   gym: { graceDays: number; timezone: string };
   profileCompletedAt?: Date | null;
   avatarUpdatedAt?: Date | null;
@@ -181,6 +209,9 @@ export function toMemberRecord(member: MemberWithGym, now: Date = new Date()): M
     nameChangesUsed: nameChanges.used,
     nameChangesRemaining: nameChanges.remaining,
     nameChangeWindowEndsAt: nameChanges.windowEndsAt ?? undefined,
+    deletionRequestedAt: member.deletionRequestedAt ?? undefined,
+    deletionScheduledFor: member.deletionScheduledFor ?? undefined,
+    deletedAt: member.deletedAt ?? undefined,
   };
 }
 
@@ -267,8 +298,13 @@ export async function activateMember(params: {
     console.warn('[auth/activate] rejected: code expired at', issued.expiresAt.toISOString());
     return { ok: false, error: invalidCode };
   }
-  if (issued.member.cancelledAt) {
-    console.warn('[auth/activate] rejected: member is cancelled');
+  if (
+    issued.member.cancelledAt ||
+    issued.member.deletedAt ||
+    issued.member.deletionRequestedAt ||
+    isAccountDeletionDue(issued.member)
+  ) {
+    console.warn('[auth/activate] rejected: member account is cancelled or being deleted');
     return { ok: false, error: invalidCode };
   }
 
@@ -331,38 +367,41 @@ export async function activateMember(params: {
 }
 
 /**
- * FR-6, FR-7: the PIN is the only credential. Any failure returns a generic
- * message; the caller must never learn which part was wrong.
+ * FR-6, FR-7: login is keyed by email and the PIN is the only credential.
+ * The PIN is checked with Argon2id (verifyPin), then the email verification
+ * status is checked before a session may be issued. A wrong email or PIN gets
+ * the same generic result, so the caller cannot learn which part was wrong.
  */
 export async function authenticateMember(params: {
-  identifier: string;
+  email: string;
   pin: string;
 }): Promise<AuthenticateResult> {
-  const identifier = typeof params.identifier === 'string' ? params.identifier.trim() : '';
+  const email = typeof params.email === 'string' ? normalizeEmail(params.email) : '';
   const pin = typeof params.pin === 'string' ? params.pin.trim() : '';
 
-  if (!identifier || !/^\d{4}$/.test(pin)) {
+  if (!isValidEmail(email) || !/^\d{4}$/.test(pin)) {
     return { ok: false, reason: 'invalid' };
   }
 
   const gym = await findGym();
   if (!gym) return { ok: false, reason: 'invalid' };
 
-  const member = identifier.includes('@')
-    ? await prisma.member.findUnique({
-        where: { gymId_email: { gymId: gym.id, email: normalizeEmail(identifier) } },
-        include: { gym: true },
-      })
-    : await prisma.member.findUnique({
-        where: { gymId_memberNumber: { gymId: gym.id, memberNumber: identifier } },
-        include: { gym: true },
-      });
-
-  if (!member || member.cancelledAt || !member.pinHash) {
-    return { ok: false, reason: 'invalid' };
-  }
+  const member = await prisma.member.findUnique({
+    where: { gymId_email: { gymId: gym.id, email } },
+    include: { gym: true },
+  });
 
   const now = new Date();
+
+  if (
+    !member ||
+    member.cancelledAt ||
+    member.deletedAt ||
+    !member.pinHash ||
+    isAccountDeletionDue(member, now)
+  ) {
+    return { ok: false, reason: 'invalid' };
+  }
 
   if (member.pinLockedUntil && member.pinLockedUntil.getTime() > now.getTime()) {
     return { ok: false, reason: 'locked' };
@@ -417,5 +456,197 @@ export async function authenticateMember(params: {
     data: { failedPinAttempts: 0, pinFailedWindowStart: null, pinLockedUntil: null },
   });
 
+  /*
+   * Every login request checks the email verification status. The check runs
+   * after the PIN is verified so an unauthenticated caller cannot use this
+   * response to learn whether an address belongs to a member.
+   */
+  if (!member.emailVerifiedAt) {
+    console.warn('[auth/login] rejected: member email address is not verified');
+    return { ok: false, reason: 'unverified' };
+  }
+
   return { ok: true, member: toMemberRecord(member, now) };
+}
+
+export type DeletionRequestResult =
+  | { ok: true; scheduledFor: Date }
+  | { ok: false; status: number; error: string };
+
+/**
+ * Starts the reversible deletion window. The PIN is re-entered because this is
+ * a destructive action, and the route is rate limited like the login form.
+ * Nothing is removed here: only the two dates are set.
+ */
+export async function requestMemberDeletion(
+  memberId: string,
+  pin: string
+): Promise<DeletionRequestResult> {
+  const member = await prisma.member.findUnique({ where: { id: memberId } });
+  if (!member || member.deletedAt) {
+    return { ok: false, status: 404, error: 'This account is no longer available.' };
+  }
+
+  const now = new Date();
+  if (member.deletionScheduledFor && member.deletionScheduledFor.getTime() > now.getTime()) {
+    return { ok: true, scheduledFor: member.deletionScheduledFor };
+  }
+
+  if (!member.pinHash || isAccountDeletionDue(member, now)) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'This account cannot be deleted from here. Ask the front desk for help.',
+    };
+  }
+
+  const correctPin = typeof pin === 'string' ? pin.trim() : '';
+  if (!/^\d{4}$/.test(correctPin) || !(await verifyPin(member.pinHash, correctPin))) {
+    return { ok: false, status: 401, error: 'That PIN is not correct.' };
+  }
+
+  const scheduledFor = new Date(now.getTime() + ACCOUNT_DELETION_GRACE_MS);
+  await prisma.member.update({
+    where: { id: memberId },
+    data: {
+      deletionRequestedAt: now,
+      deletionScheduledFor: scheduledFor,
+    },
+  });
+
+  return { ok: true, scheduledFor };
+}
+
+export type DeletionCancelResult =
+  | { ok: true; cancelled: boolean }
+  | { ok: false; status: number; error: string };
+
+/** Clears a pending request. A purged tombstone cannot be restored. */
+export async function cancelMemberDeletion(
+  memberId: string
+): Promise<DeletionCancelResult> {
+  const member = await prisma.member.findUnique({
+    where: { id: memberId },
+    select: { id: true, deletedAt: true, deletionRequestedAt: true },
+  });
+
+  if (!member) {
+    return { ok: false, status: 404, error: 'This account is no longer available.' };
+  }
+  if (member.deletedAt) {
+    return {
+      ok: false,
+      status: 410,
+      error: 'This account has already been deleted and cannot be restored here.',
+    };
+  }
+  if (!member.deletionRequestedAt) {
+    return { ok: true, cancelled: false };
+  }
+
+  await prisma.member.update({
+    where: { id: memberId },
+    data: { deletionRequestedAt: null, deletionScheduledFor: null },
+  });
+
+  return { ok: true, cancelled: true };
+}
+
+export interface AccountPurgeSummary {
+  scanned: number;
+  purged: number;
+  failed: number;
+}
+
+/**
+ * The hard-delete step. Runs from the nightly sweep.
+ *
+ * Financial rows are deliberately retained: Payment and LedgerEntry are
+ * immutable and kept for seven years (FR-60, rules/payments.md). The Member row
+ * becomes an anonymized tombstone so those rows keep a valid foreign key.
+ * Every other private record is deleted.
+ */
+export async function purgeDueAccountDeletions(
+  now: Date = new Date()
+): Promise<AccountPurgeSummary> {
+  const due = await prisma.member.findMany({
+    where: {
+      deletedAt: null,
+      deletionScheduledFor: { lte: now },
+    },
+    select: {
+      id: true,
+      cancelledAt: true,
+      deletionRequestedAt: true,
+      deletionScheduledFor: true,
+    },
+  });
+
+  let purged = 0;
+  let failed = 0;
+
+  for (const member of due) {
+    const tombstoneKey = `del-${crypto.createHash('sha256').update(member.id).digest('hex').slice(0, 24)}`;
+
+    try {
+      await prisma.$transaction(async (tx) => {
+        // Non-financial private records: all removed.
+        await tx.memberSession.deleteMany({ where: { memberId: member.id } });
+        await tx.activationCode.deleteMany({ where: { memberId: member.id } });
+        await tx.checkIn.deleteMany({ where: { memberId: member.id } });
+        await tx.paymentAttempt.deleteMany({ where: { memberId: member.id } });
+        await tx.membershipChange.deleteMany({ where: { memberId: member.id } });
+        await tx.nameChange.deleteMany({ where: { memberId: member.id } });
+        await tx.privateAccessLog.deleteMany({
+          where: {
+            OR: [{ targetMemberId: member.id }, { sessionMemberId: member.id }],
+          },
+        });
+        // Cascades to WrongAnswerReport, AnswerAudit and Handoff.
+        await tx.questionLog.deleteMany({ where: { memberId: member.id } });
+
+        // Financial rows stay, but gateway payloads may contain personal data.
+        await tx.payment.updateMany({
+          where: { memberId: member.id },
+          data: { rawWebhook: Prisma.DbNull },
+        });
+
+        await tx.member.update({
+          where: { id: member.id },
+          data: {
+            memberNumber: tombstoneKey,
+            firstName: 'Deleted',
+            lastName: 'Account',
+            phone: tombstoneKey,
+            email: null,
+            emailVerifiedAt: null,
+            dateOfBirth: null,
+            address: null,
+            emergencyContactName: null,
+            emergencyContactPhone: null,
+            pinHash: null,
+            deviceId: null,
+            profileCompletedAt: null,
+            avatarMimeType: null,
+            avatarData: null,
+            avatarUpdatedAt: null,
+            failedPinAttempts: 0,
+            pinFailedWindowStart: null,
+            pinLockedUntil: null,
+            cancelledAt: member.cancelledAt ?? now,
+            deletedAt: now,
+          },
+        });
+      });
+      purged += 1;
+    } catch (err) {
+      failed += 1;
+      console.error(
+        '[account-deletion] purge failed for one account:',
+        err instanceof Error ? err.message : String(err)
+      );
+    }
+  }
+
+  return { scanned: due.length, purged, failed };
 }
