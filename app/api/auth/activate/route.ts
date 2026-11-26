@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse, after } from 'next/server';
-import { setMemberSession } from '@/server/auth/session';
+import { cookies } from 'next/headers';
+import { ONBOARDING_COOKIE, setMemberSession } from '@/server/auth/session';
 import { activateMember } from '@/server/membership/member';
 import { sendWelcomeEmail } from '@/server/mail/mailer';
 import { activateSchema, formatZodError } from '@/server/validation/schemas';
+import { RATE_LIMITS, withRateLimit } from '@/server/http/rate-limit';
 import crypto from 'crypto';
 
 export const dynamic = 'force-dynamic';
@@ -13,7 +15,7 @@ export const dynamic = 'force-dynamic';
  * Input is strictly validated by Zod before processing.
  * The member row already exists; this endpoint never creates one.
  */
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   try {
     let rawBody: unknown;
     try {
@@ -54,6 +56,15 @@ export async function POST(req: NextRequest) {
     }
 
     await setMemberSession({ memberId: result.member.id, deviceId: boundDeviceId });
+
+    const cookieStore = await cookies();
+    cookieStore.set(ONBOARDING_COOKIE, '1', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 3600,
+    });
 
     /*
      * The welcome email is scheduled with after(), so it runs once the response
@@ -101,3 +112,5 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export const POST = withRateLimit([RATE_LIMITS.shared, RATE_LIMITS.activate], handlePost);

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import styles from '../auth.module.css';
 import { formatEmailInput, formatPinInput, getOrCreateDeviceId } from './view';
+import { useActivateMutation } from './state';
 
 function CautionIcon() {
   return (
@@ -62,12 +63,12 @@ export default function CreateAccountForm() {
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const [termsWarning, setTermsWarning] = useState(false);
   const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
   const [touched, setTouched] = useState({
     email: false,
     code: false,
     pin: false,
   });
+  const activateMutation = useActivateMutation();
 
   const emailRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
@@ -128,34 +129,24 @@ export default function CreateAccountForm() {
       return;
     }
 
-    setSubmitting(true);
-    try {
-      const res = await fetch('/api/auth/activate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: code.trim().toUpperCase(),
-          email: formatEmailInput(email),
-          pin: formatPinInput(pin),
-          privacyAccepted: acceptedPrivacy,
-          deviceId: getOrCreateDeviceId(),
-        }),
-      });
+    if (activateMutation.isPending) return;
 
-      const data = await res.json();
-      if (!res.ok) {
-        setError(
-          data.error ||
-            'That code is not valid. Ask the front desk for a new one.'
-        );
-      } else {
-        router.push('/');
-        router.refresh();
-      }
-    } catch {
-      setError('An error occurred during account activation. Please try again.');
-    } finally {
-      setSubmitting(false);
+    try {
+      await activateMutation.mutateAsync({
+        code: code.trim().toUpperCase(),
+        email: formatEmailInput(email),
+        pin: formatPinInput(pin),
+        privacyAccepted: acceptedPrivacy,
+        deviceId: getOrCreateDeviceId(),
+      });
+      router.push('/onboarding');
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'An error occurred during account activation. Please try again.'
+      );
     }
   }
 
@@ -167,7 +158,7 @@ export default function CreateAccountForm() {
         </div>
 
         <div className={styles.cardHeader}>
-          <h1 className={styles.cardTitle}>Activate Member Account</h1>
+          <h1 className={styles.cardTitle}>Create Member Account</h1>
           <p className={styles.cardSubtitle}>
             Enter the 8-character activation code issued by the front desk.
           </p>
@@ -324,19 +315,19 @@ export default function CreateAccountForm() {
 
           <span id="accountSubmitRequirements" className={styles.visuallyHidden}>
             {!isFormValid
-              ? `Complete all fields to enable Activate Account. Still needed: ${unmetRequirements.join(', ')}.`
+              ? `Complete all fields to enable Create Account. Still needed: ${unmetRequirements.join(', ')}.`
               : ''}
           </span>
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={activateMutation.isPending}
             aria-disabled={!isFormValid}
-            aria-busy={submitting}
+            aria-busy={activateMutation.isPending}
             aria-describedby={!isFormValid ? 'accountSubmitRequirements' : undefined}
             className={`${styles.submitBtn} ${!isFormValid ? styles.submitBtnDisabled : ''}`}
           >
-            {submitting ? 'Activating...' : 'Activate Account'}
+            {activateMutation.isPending ? 'Creating Account...' : 'Create Account'}
           </button>
         </form>
       </div>

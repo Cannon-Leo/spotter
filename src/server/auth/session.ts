@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { prisma } from '../db/client';
 
 export const MEMBER_SESSION_COOKIE = 'spotter_member_session';
+export const ONBOARDING_COOKIE = 'spotter_new_signup';
 
 /**
  * What callers are allowed to know about a session. Member identity data
