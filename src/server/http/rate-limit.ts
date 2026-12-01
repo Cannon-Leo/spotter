@@ -38,6 +38,8 @@ export const RATE_LIMITS = {
   profileName: { scope: 'profile:name', limit: 20, windowMs: 60 * 60_000 },
   avatarUpload: { scope: 'profile:avatar', limit: 30, windowMs: 60 * 60_000 },
   accountDeletion: { scope: 'account:deletion', limit: 5, windowMs: 15 * 60_000 },
+  deskLogin: { scope: 'desk:login', limit: 5, windowMs: 15 * 60_000 },
+  deskMembers: { scope: 'desk:members', limit: 30, windowMs: 60 * 60_000 },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 export interface RateLimitResult {

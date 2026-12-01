@@ -117,3 +117,68 @@ export const avatarUploadSchema = z.object({
 });
 
 export type AvatarUploadInput = z.infer<typeof avatarUploadSchema>;
+
+export const deskLoginSchema = z.object({
+  email: z
+    .string({ message: 'Enter your staff email address.' })
+    .trim()
+    .toLowerCase()
+    .min(1, 'Enter your staff email address.')
+    .max(320, 'Email address is too long.')
+    .email('Enter a valid staff email address.'),
+  password: z
+    .string({ message: 'Enter your staff password.' })
+    .min(8, 'Staff password must be at least 8 characters.')
+    .max(128, 'Staff password is too long.'),
+});
+
+export type DeskLoginInput = z.infer<typeof deskLoginSchema>;
+
+const PHONE_PATTERN = /^[+\d][\d\s()-]{6,31}$/;
+
+export const deskCreateMemberSchema = z.object({
+  firstName: z
+    .string({ message: 'Enter the member first name.' })
+    .trim()
+    .min(1, 'Enter the member first name.')
+    .max(100, 'First name must be 100 characters or fewer.')
+    .refine((val) => !/[\u0000-\u001f<>]/.test(val), {
+      message: 'First name contains invalid characters.',
+    }),
+  lastName: z
+    .string({ message: 'Enter the member last name.' })
+    .trim()
+    .min(1, 'Enter the member last name.')
+    .max(100, 'Last name must be 100 characters or fewer.')
+    .refine((val) => !/[\u0000-\u001f<>]/.test(val), {
+      message: 'Last name contains invalid characters.',
+    }),
+  phone: z
+    .string({ message: 'Enter the member phone number.' })
+    .trim()
+    .min(7, 'Phone number must be at least 7 digits.')
+    .max(32, 'Phone number must be 32 characters or fewer.')
+    .regex(PHONE_PATTERN, 'Enter a valid phone number.'),
+  email: z
+    .union([
+      z.literal(''),
+      z
+        .string()
+        .trim()
+        .toLowerCase()
+        .max(320, 'Email address is too long.')
+        .email('Enter a valid email address.'),
+    ])
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : undefined)),
+  tier: z.enum(['BASIC', 'PREMIUM'], {
+    message: 'Select BASIC or PREMIUM tier.',
+  }),
+  days: z
+    .number({ message: 'Enter membership duration in days.' })
+    .int('Duration must be a whole number of days.')
+    .min(1, 'Duration must be at least 1 day.')
+    .max(3650, 'Duration cannot exceed 3650 days.'),
+});
+
+export type DeskCreateMemberInput = z.infer<typeof deskCreateMemberSchema>;

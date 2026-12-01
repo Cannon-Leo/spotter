@@ -143,7 +143,7 @@
 .illustrationContainer {
   background: var(--color-surface-container-high);
   border-radius: var(--radius-md);
-  padding: var(--space-5) var(--space-4) var(--space-4);
+  padding: var(--space-5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -185,6 +185,13 @@
   fill: var(--color-surface-container-lowest);
   stroke: var(--color-outline-color);
   stroke-width: 1.7;
+}
+
+/* Typing caret under the active code slot. Animation-only, so hidden by default. */
+.sceneCaret {
+  fill: var(--color-secondary);
+  stroke: none;
+  opacity: 0;
 }
 
 /* Secondary structure: calendar header, chart axis, card copy. */
@@ -280,6 +287,12 @@
   font-size: var(--typography-body-small-font-size);
   font-weight: 600;
   color: var(--color-on-surface);
+  max-width: 100%;
+  text-align: center;
+}
+
+.tagPill svg {
+  flex-shrink: 0;
 }
 
 /* Slide Content */
@@ -296,6 +309,8 @@
   color: var(--color-on-background);
   line-height: 1.25;
   margin: 0;
+  /* Every step reserves two title lines so the card height never jumps. */
+  min-height: 2.5em;
 }
 
 .slideDescription {
@@ -304,6 +319,7 @@
   color: var(--color-on-surface-variant);
   line-height: 1.5;
   margin: 0;
+  min-height: 3em;
 }
 
 /* Feature bullets list */
@@ -314,6 +330,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  /* Tallest list in the flow; reserves space so the controls stay put. */
+  min-height: 90px;
 }
 
 .featureItem {
@@ -403,7 +421,7 @@
   }
 
   .illustrationContainer {
-    padding: var(--space-4) var(--space-3);
+    padding: var(--space-4);
   }
 
   .slideTitle {

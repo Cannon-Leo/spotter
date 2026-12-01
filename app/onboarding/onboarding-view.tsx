@@ -264,24 +264,36 @@ function Glyph({
 }
 
 /* ==============================================================================
- * Scene 1 — Daily check-in
- * A code panel that types itself in, backed by the three facts that matter:
- * inside the building, rotates every morning, logs to the member's profile.
+ * Shared stage
+ * Every scene is drawn on the same 320 x 180 stage with its optical centre on
+ * x = 160 and y ~ 90. Structural bounds stay inside x 36–284 / y 12–167, so the
+ * four illustrations keep the same footprint when the member moves between
+ * steps. Components share one size scale: panel r14, card r10, chip r18,
+ * badge r12–13, stroke 1.7.
  * ============================================================================== */
 
-const SLOT_X = [96, 130, 164, 198];
+const STAGE_CENTER_X = 160;
+
+/* ==============================================================================
+ * Scene 1 — Daily check-in
+ * A 168 x 80 code panel on the centre axis, a centred acceptance seal on its
+ * top edge, and three evenly spaced fact chips underneath: inside the building,
+ * rotates every morning, logs to the member's profile.
+ * ============================================================================== */
+
+const SLOT_X = [84, 124, 164, 204];
 const CHECKIN_DIGITS = ['4', '8', '2', '9'];
 
 function CheckinScene() {
   return (
-    <g transform="translate(0 11)">
+    <g>
       <rect
         data-panel
         className={styles.scenePanel}
-        x="86"
-        y="14"
-        width="148"
-        height="88"
+        x="76"
+        y="29"
+        width="168"
+        height="80"
         rx="14"
       />
 
@@ -291,20 +303,31 @@ function CheckinScene() {
           data-slot
           className={styles.sceneSlot}
           x={x}
-          y="32"
-          width="26"
-          height="36"
-          rx="7"
+          y="51"
+          width="32"
+          height="38"
+          rx="8"
         />
       ))}
+
+      {/* Typing caret: pinned under the slot currently receiving a digit. */}
+      <rect
+        data-caret
+        className={styles.sceneCaret}
+        x="92"
+        y="84"
+        width="16"
+        height="2"
+        rx="1"
+      />
 
       {CHECKIN_DIGITS.map((digit, i) => (
         <text
           key={i}
           data-digit
           className={styles.sceneDigit}
-          x={SLOT_X[i] + 13}
-          y="50"
+          x={SLOT_X[i] + 16}
+          y="70"
           textAnchor="middle"
           dominantBaseline="central"
         >
@@ -312,45 +335,45 @@ function CheckinScene() {
         </text>
       ))}
 
-      {/* Accepted-check stamp on the panel corner. */}
+      {/* Accepted seal, centred on the panel's top edge. */}
       <g data-check>
-        <circle className={styles.sceneBadgeHalo} cx="229" cy="17" r="15" />
-        <circle className={styles.sceneBadgeOutline} cx="229" cy="17" r="11" />
+        <circle className={styles.sceneBadgeHalo} cx={STAGE_CENTER_X} cy="29" r="17" />
+        <circle className={styles.sceneBadgeOutline} cx={STAGE_CENTER_X} cy="29" r="12" />
         <Glyph
           name="check"
-          x={222.4}
-          y={10.7}
-          size={13.2}
-          weight={2.4}
+          x={154}
+          y={23}
+          size={12}
+          weight={2.6}
           className={styles.sceneBadgeGlyph}
         />
       </g>
 
       {/* Inside the building. */}
       <g data-chip>
-        <circle data-pulse className={styles.scenePulse} cx="80" cy="134" r="19" />
-        <circle className={styles.sceneChip} cx="80" cy="134" r="19" />
-        <Glyph name="map-pin" x={71} y={125} size={18} />
+        <circle data-pulse className={styles.scenePulse} cx="100" cy="149" r="18" />
+        <circle className={styles.sceneChip} cx="100" cy="149" r="18" />
+        <Glyph name="map-pin" x={91} y={140} size={18} />
       </g>
 
       {/* Rotates every morning. */}
       <g data-chip>
-        <circle className={styles.sceneChip} cx="160" cy="134" r="19" />
+        <circle className={styles.sceneChip} cx={STAGE_CENTER_X} cy="149" r="18" />
         <circle
           data-clockring
           className={styles.sceneClockRing}
-          cx="160"
-          cy="134"
-          r="22"
-          transform="rotate(-90 160 134)"
+          cx={STAGE_CENTER_X}
+          cy="149"
+          r="21"
+          transform="rotate(-90 160 149)"
         />
-        <Glyph name="clock" x={151} y={125} size={18} />
+        <Glyph name="clock" x={151} y={140} size={18} />
       </g>
 
       {/* Logged to the member profile. */}
       <g data-chip>
-        <circle className={styles.sceneChip} cx="240" cy="134" r="19" />
-        <Glyph name="list-checks" x={231} y={125} size={18} />
+        <circle className={styles.sceneChip} cx="220" cy="149" r="18" />
+        <Glyph name="list-checks" x={211} y={140} size={18} />
       </g>
     </g>
   );
@@ -358,35 +381,37 @@ function CheckinScene() {
 
 /* ==============================================================================
  * Scene 2 — Grounded Q&A
- * Approved cards are scanned, a link carries the source to the answer bubble,
- * and a shield confirms the answer was grounded before it was shown.
+ * Left: the approved card stack (41–121). Right: the answer bubble (163–279).
+ * The stack's left edge and the bubble's right edge are equal distances from the
+ * centre axis, and the forty-two unit gutter between them is centred on it too,
+ * so the connector is the hinge.
  * ============================================================================== */
 
 function QaScene() {
   return (
-    <g transform="translate(0 17)">
+    <g>
       {/* Stack of approved cards, back to front. */}
       <g data-card>
-        <rect className={styles.sceneCard} x="42" y="50" width="56" height="70" rx="9" />
+        <rect className={styles.sceneCard} x="41" y="40" width="62" height="78" rx="10" />
       </g>
       <g data-card>
-        <rect className={styles.sceneCard} x="34" y="42" width="56" height="70" rx="9" />
+        <rect className={styles.sceneCard} x="50" y="49" width="62" height="78" rx="10" />
       </g>
       <g data-card>
-        <rect className={styles.sceneCard} x="26" y="34" width="56" height="70" rx="9" />
-        <Glyph name="file-text" x={32} y={40} size={16} />
-        <rect className={styles.sceneLine} x="32" y="64" width="42" height="4" rx="2" />
-        <rect className={styles.sceneLine} x="32" y="73" width="32" height="4" rx="2" />
-        <rect className={styles.sceneLine} x="32" y="82" width="38" height="4" rx="2" />
+        <rect className={styles.sceneCard} x="59" y="58" width="62" height="78" rx="10" />
+        <Glyph name="file-text" x={67} y={66} size={18} />
+        <rect className={styles.sceneLine} x="67" y="94" width="42" height="4" rx="2" />
+        <rect className={styles.sceneLine} x="67" y="104" width="32" height="4" rx="2" />
+        <rect className={styles.sceneLine} x="67" y="114" width="38" height="4" rx="2" />
       </g>
 
-      {/* Grounding scan magnifying glass sweeping over the card lines. */}
+      {/* Grounding scan sweeping over the card copy. */}
       <g data-search-glass>
-        <circle className={styles.sceneBadgeHalo} cx="60" cy="65" r="14" />
+        <circle className={styles.sceneBadgeHalo} cx="96" cy="98" r="16" />
         <Glyph
           name="search"
-          x={50}
-          y={55}
+          x={86}
+          y={88}
           size={20}
           weight={2.2}
           className={styles.sceneHighlightGlyph}
@@ -394,26 +419,26 @@ function QaScene() {
       </g>
 
       {/* Source link carrying the chunk to the answer. */}
-      <path data-link className={styles.sceneDash} d="M 88 62 C 120 62 134 50 164 50" />
-      <circle data-dot className={styles.sceneDot} cx="88" cy="62" r="3.5" />
+      <path data-link className={styles.sceneDash} d="M 121 100 C 138 100 148 74 163 74" />
+      <circle data-dot className={styles.sceneDot} cx="121" cy="100" r="3.5" />
 
-      {/* Answer bubble with the report-ready result. */}
+      {/* Answer bubble, left edge on the gutter, right edge on the stage. */}
       <g data-bubble>
-        <path className={styles.sceneCard} d="M 188 70 L 186 94 L 208 70 Z" />
-        <rect className={styles.sceneCard} x="170" y="26" width="116" height="58" rx="16" />
-        <Glyph name="message-circle-question" x={178} y={34} size={18} />
-        <rect data-line className={styles.sceneLine} x="202" y="44" width="70" height="4" rx="2" />
-        <rect data-line className={styles.sceneLine} x="202" y="55" width="52" height="4" rx="2" />
-        <rect data-line className={styles.sceneLine} x="202" y="66" width="62" height="4" rx="2" />
+        <path className={styles.sceneCard} d="M 181 106 L 179 126 L 201 106 Z" />
+        <rect className={styles.sceneCard} x="163" y="46" width="116" height="60" rx="16" />
+        <Glyph name="message-circle-question" x={173} y={54} size={18} />
+        <rect data-line className={styles.sceneLine} x="199" y="68" width="68" height="4" rx="2" />
+        <rect data-line className={styles.sceneLine} x="199" y="79" width="50" height="4" rx="2" />
+        <rect data-line className={styles.sceneLine} x="199" y="90" width="60" height="4" rx="2" />
       </g>
 
-      {/* Grounding check passed - outline badge + sparkles. */}
+      {/* Grounding check passed. */}
       <g data-shield>
-        <circle className={styles.sceneBadgeOutline} cx="276" cy="78" r="13" />
+        <circle className={styles.sceneBadgeOutline} cx="266" cy="54" r="13" />
         <Glyph
           name="shield-check"
-          x={268}
-          y={70}
+          x={258}
+          y={46}
           size={16}
           weight={2.2}
           className={styles.sceneBadgeGlyph}
@@ -421,8 +446,8 @@ function QaScene() {
         <g data-sparkle>
           <Glyph
             name="sparkles"
-            x={286}
-            y={60}
+            x={262}
+            y={28}
             size={12}
             weight={2}
             className={styles.sceneSparkle}
@@ -435,26 +460,28 @@ function QaScene() {
 
 /* ==============================================================================
  * Scene 3 — Front desk handoff
- * The member's question leaves the avatar, travels the handoff arc and lands
- * pre-typed on the on-duty officer's WhatsApp.
+ * The member avatar (left edge 37) and the officer's phone + badge (right edge
+ * 283) are equal distances from the centre axis. The handoff arc is the only
+ * element crossing the axis, so the question reads as leaving one side and
+ * landing on the other.
  * ============================================================================== */
 
 function HandoffScene() {
   return (
-    <g transform="translate(0 30)">
+    <g>
       <g data-avatar>
-        <circle className={styles.sceneChip} cx="56" cy="70" r="27" />
-        <Glyph name="user-round" x={43} y={57} size={26} />
+        <circle className={styles.sceneChip} cx="71" cy="100" r="34" />
+        <Glyph name="user-round" x={55} y={84} size={32} />
       </g>
 
-      <path data-arc className={styles.sceneDash} d="M 88 62 C 126 20 190 20 224 56" />
+      <path data-arc className={styles.sceneDash} d="M 105 98 C 134 42 184 40 214 78" />
 
       <g data-send>
-        <circle className={styles.sceneBadgeOutline} cx="88" cy="62" r="12" />
+        <circle className={styles.sceneBadgeOutline} cx="105" cy="98" r="12" />
         <Glyph
           name="send"
-          x={82}
-          y={56}
+          x={99}
+          y={92}
           size={12}
           weight={2.2}
           className={styles.sceneBadgeGlyph}
@@ -462,20 +489,20 @@ function HandoffScene() {
       </g>
 
       <g data-phone>
-        <circle data-signal className={styles.scenePulse} cx="252" cy="56" r="32" />
-        <Glyph name="smartphone" x={222} y={26} size={60} />
-        <rect data-line className={styles.sceneLine} x="244" y="44" width="18" height="3" rx="1.5" />
-        <rect data-line className={styles.sceneLine} x="244" y="51" width="14" height="3" rx="1.5" />
-        <rect data-line className={styles.sceneLine} x="244" y="58" width="16" height="3" rx="1.5" />
+        <circle data-signal className={styles.scenePulse} cx="239" cy="94" r="34" />
+        <Glyph name="smartphone" x={197} y={52} size={84} />
+        <rect data-line className={styles.sceneLine} x="224" y="86" width="30" height="3" rx="1.5" />
+        <rect data-line className={styles.sceneLine} x="224" y="95" width="24" height="3" rx="1.5" />
+        <rect data-line className={styles.sceneLine} x="224" y="104" width="27" height="3" rx="1.5" />
       </g>
 
-      {/* Named officer on duty. */}
+      {/* Named officer on duty, stamped on the phone's top-right corner. */}
       <g data-officer>
-        <circle className={styles.sceneBadgeOutline} cx="272" cy="32" r="12" />
+        <circle className={styles.sceneBadgeOutline} cx="270" cy="66" r="13" />
         <Glyph
           name="user-check"
-          x={264}
-          y={24}
+          x={262}
+          y={58}
           size={16}
           weight={2.2}
           className={styles.sceneBadgeGlyph}
@@ -487,33 +514,34 @@ function HandoffScene() {
 
 /* ==============================================================================
  * Scene 4 — Records and renewals
- * Attendance ticks fill the calendar, the visit chart grows, and a payment
- * settles with an instant confirmed stamp.
+ * Three stacked rows that share the same left and right edges (44 and 276):
+ * calendar, visit chart, then the renewal strip. The shared edges are what stop
+ * the scene leaning left the way a free-floating chart and calendar do.
  * ============================================================================== */
 
 const CALENDAR_CELLS: Array<{ x: number; y: number; done: boolean }> = [
-  { x: 40, y: 64, done: true },
-  { x: 60, y: 64, done: false },
-  { x: 80, y: 64, done: true },
-  { x: 100, y: 64, done: false },
-  { x: 40, y: 86, done: false },
-  { x: 60, y: 86, done: true },
-  { x: 80, y: 86, done: false },
-  { x: 100, y: 86, done: false },
+  { x: 66, y: 67, done: true },
+  { x: 86, y: 67, done: false },
+  { x: 106, y: 67, done: true },
+  { x: 126, y: 67, done: false },
+  { x: 66, y: 91, done: false },
+  { x: 86, y: 91, done: true },
+  { x: 106, y: 91, done: false },
+  { x: 126, y: 91, done: false },
 ];
 
-const BAR_HEIGHTS = [26, 42, 32, 58];
-const BAR_BASELINE = 106;
+const BAR_HEIGHTS = [26, 44, 34, 60];
+const BAR_BASELINE = 112;
 
 function RecordsScene() {
   return (
     <g>
       {/* Attendance calendar. */}
       <g data-calendar>
-        <rect className={styles.sceneCard} x="26" y="24" width="88" height="82" rx="10" />
-        <path className={styles.sceneLine} d="M 26 46 H 114" />
-        <path data-hanger className={styles.sceneLine} d="M 48 14 V 32" />
-        <path data-hanger className={styles.sceneLine} d="M 92 14 V 32" />
+        <rect className={styles.sceneCard} x="44" y="24" width="104" height="88" rx="12" />
+        <path className={styles.sceneLine} d="M 44 46 H 148" />
+        <path data-hanger className={styles.sceneLine} d="M 68 12 V 30" />
+        <path data-hanger className={styles.sceneLine} d="M 124 12 V 30" />
       </g>
 
       {CALENDAR_CELLS.filter((cell) => !cell.done).map((cell, i) => (
@@ -541,13 +569,13 @@ function RecordsScene() {
       ))}
 
       {/* Visits this period. */}
-      <path className={styles.sceneLine} d="M 140 106 H 240" />
+      <path className={styles.sceneLine} d="M 172 112 H 276" />
       {BAR_HEIGHTS.map((height, i) => (
         <rect
           key={i}
           data-bar
           className={styles.sceneBar}
-          x={148 + i * 22}
+          x={177 + i * 26}
           y={BAR_BASELINE - height}
           width="16"
           height={height}
@@ -557,8 +585,8 @@ function RecordsScene() {
       <g data-trend>
         <Glyph
           name="trending-up"
-          x={210}
-          y={20}
+          x={248}
+          y={28}
           size={20}
           weight={2.2}
           className={styles.sceneTrend}
@@ -567,17 +595,19 @@ function RecordsScene() {
 
       {/* Renewal settles and extends the membership. */}
       <g data-strip>
-        <rect className={styles.sceneCard} x="64" y="126" width="192" height="40" rx="12" />
-        <Glyph name="credit-card" x={78} y={135} size={22} />
-        <path className={styles.sceneDash} d="M 112 146 H 168" />
+        <rect className={styles.sceneCard} x="44" y="126" width="232" height="40" rx="12" />
+        <Glyph name="credit-card" x={58} y={135} size={22} />
+        <rect className={styles.sceneLine} x="88" y="140" width="44" height="4" rx="2" />
+        <rect className={styles.sceneLine} x="88" y="148" width="30" height="4" rx="2" />
+        <path data-flow className={styles.sceneDash} d="M 142 146 H 178" />
         <g data-zap>
-          <Glyph name="zap" x={174} y={136} size={18} weight={2.2} className={styles.sceneTrend} />
+          <Glyph name="zap" x={184} y={136} size={20} weight={2.2} className={styles.sceneTrend} />
         </g>
         <g data-paid>
-          <circle className={styles.sceneBadgeOutline} cx="232" cy="146" r="12" />
+          <circle className={styles.sceneBadgeOutline} cx="252" cy="146" r="12" />
           <Glyph
             name="check-circle-2"
-            x={223}
+            x={243}
             y={137}
             size={18}
             weight={2.4}
@@ -600,7 +630,13 @@ const SCENES: Record<IllustrationType, () => React.JSX.Element> = {
  * GSAP motion
  * Every timeline is built inside gsap.matchMedia so the illustration is fully
  * drawn and static when the member has asked the OS to reduce motion.
+ *
+ * Timing is shared across the four scenes: a 0.5s entrance on power3.out, a
+ * 0.08–0.12 stagger, then one slow loop per scene. Connectors are sampled with
+ * getPointAtLength, so the travelling glyph always follows the drawn path.
  * ============================================================================== */
+
+const ENTER_EASE = 'power3.out';
 
 function pick(root: Element, selector: string): SVGElement[] {
   return Array.from(root.querySelectorAll<SVGElement>(selector));
@@ -610,52 +646,89 @@ function one<T extends SVGElement>(root: Element, selector: string): T | null {
   return root.querySelector<T>(selector);
 }
 
+function sceneTimeline() {
+  return gsap.timeline({ defaults: { ease: ENTER_EASE, transformOrigin: '50% 50%' } });
+}
+
+/**
+ * Samples a path into equal-length steps. The travelling element is authored at
+ * the path's start point, so the returned x/y values are safe to use as-is.
+ */
+function pathFrames(path: SVGPathElement, steps: number, stepDuration: number) {
+  const total = path.getTotalLength();
+  const origin = path.getPointAtLength(0);
+
+  return Array.from({ length: steps }, (_, index) => {
+    const point = path.getPointAtLength((total * (index + 1)) / steps);
+    return {
+      x: point.x - origin.x,
+      y: point.y - origin.y,
+      duration: stepDuration,
+    };
+  });
+}
+
+/** Pushes a dashed connector along itself so direction of travel stays legible. */
+function flowDashes(path: SVGPathElement, distance = 18, duration = 1.6) {
+  gsap.fromTo(
+    path,
+    { strokeDashoffset: 0 },
+    { strokeDashoffset: -distance, duration, repeat: -1, ease: 'none' },
+  );
+}
+
 function buildCheckin(root: Element) {
-  const panel = one<SVGRectElement>(root, '[data-panel]');
+  const panel = one(root, '[data-panel]');
   const slots = pick(root, '[data-slot]');
+  const caret = one(root, '[data-caret]');
   const digits = pick(root, '[data-digit]');
   const chips = pick(root, '[data-chip]');
   const badge = one(root, '[data-check]');
   const pulse = one(root, '[data-pulse]');
   const clockRing = one<SVGCircleElement>(root, '[data-clockring]');
 
-  gsap
-    .timeline({ defaults: { ease: 'power2.out', transformOrigin: '50% 50%' } })
-    .fromTo(panel, { opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1, duration: 0.5 })
-    .fromTo(chips, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.09 }, 0.2);
+  sceneTimeline()
+    .fromTo(panel, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.5 })
+    .fromTo(slots, { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.06 }, 0.12)
+    .fromTo(chips, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.08 }, 0.3);
 
   // The code types itself in, is accepted, holds, then clears and repeats.
   gsap
     .timeline({
       repeat: -1,
-      repeatDelay: 0.6,
-      defaults: { ease: 'power2.out', transformOrigin: '50% 50%' },
+      repeatDelay: 0.7,
+      delay: 0.45,
+      defaults: { ease: ENTER_EASE, transformOrigin: '50% 50%' },
     })
-    .fromTo(slots, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.3, stagger: 0.06 }, 0.15)
+    .fromTo(caret, { opacity: 0 }, { opacity: 1, duration: 0.16 }, 0.02)
     .fromTo(
       digits,
-      { opacity: 0, y: 10, scale: 0.55 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.34, stagger: 0.17, ease: 'back.out(2.4)' },
-      0.3,
+      { opacity: 0, y: 8, scale: 0.6 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.34, stagger: 0.18, ease: 'back.out(2.2)' },
+      0.05,
     )
+    .to(caret, { x: 40, duration: 0.18, ease: 'power2.inOut' }, 0.23)
+    .to(caret, { x: 80, duration: 0.18, ease: 'power2.inOut' }, 0.41)
+    .to(caret, { x: 120, duration: 0.18, ease: 'power2.inOut' }, 0.59)
+    .to(caret, { opacity: 0, duration: 0.15 }, 0.85)
     .fromTo(
       badge,
-      { opacity: 0, scale: 0.35 },
+      { opacity: 0, scale: 0.3 },
       { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(3)' },
-      1.05,
+      0.98,
     )
-    .to({}, { duration: 1.4 })
+    .to({}, { duration: 1.5 })
     .to(digits, { opacity: 0, y: -8, duration: 0.22, stagger: 0.05 })
-    .to(badge, { opacity: 0, scale: 0.35, duration: 0.2 }, '<');
+    .to(badge, { opacity: 0, scale: 0.3, duration: 0.2 }, '<');
 
   if (pulse) {
     gsap.fromTo(
       pulse,
       { scale: 1, opacity: 0.5 },
       {
-        scale: 1.55,
+        scale: 1.5,
         opacity: 0,
-        duration: 2,
+        duration: 2.2,
         repeat: -1,
         ease: 'power1.out',
         transformOrigin: '50% 50%',
@@ -664,12 +737,12 @@ function buildCheckin(root: Element) {
   }
 
   if (clockRing) {
-    const circumference = 2 * Math.PI * 22;
+    const circumference = 2 * Math.PI * 21;
     gsap.set(clockRing, { strokeDasharray: `${circumference * 0.3} ${circumference}` });
     gsap.fromTo(
       clockRing,
       { strokeDashoffset: 0 },
-      { strokeDashoffset: -circumference, duration: 3.4, repeat: -1, ease: 'none' },
+      { strokeDashoffset: -circumference, duration: 3.6, repeat: -1, ease: 'none' },
     );
   }
 }
@@ -683,34 +756,36 @@ function buildQa(root: Element) {
   const bubble = one(root, '[data-bubble]');
   const lines = pick(root, '[data-line]');
   const shield = one(root, '[data-shield]');
+  const lineWidths = lines.map((line) => Number(line.getAttribute('width') ?? 0));
 
-  gsap
-    .timeline({ defaults: { ease: 'power2.out', transformOrigin: '50% 50%' } })
-    .fromTo(cards, { opacity: 0, x: -14 }, { opacity: 1, x: 0, duration: 0.5, stagger: 0.09 })
-    .fromTo(bubble, { opacity: 0, x: 14 }, { opacity: 1, x: 0, duration: 0.5 }, 0.2)
+  sceneTimeline()
+    .fromTo(cards, { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.5, stagger: 0.08 })
+    .fromTo(bubble, { opacity: 0, x: 12 }, { opacity: 1, x: 0, duration: 0.5 }, 0.15)
     .fromTo(link, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.3)
     .fromTo(
       lines,
-      { opacity: 0, scaleX: 0 },
-      { opacity: 1, scaleX: 1, duration: 0.35, stagger: 0.12, transformOrigin: '0% 50%' },
-      0.55,
+      { attr: { width: 0 } },
+      { attr: { width: (index: number) => lineWidths[index] }, duration: 0.35, stagger: 0.1 },
+      0.45,
     )
     .fromTo(
       shield,
       { opacity: 0, scale: 0.3 },
       { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(3)' },
-      0.9,
+      0.8,
     );
+
+  if (link) flowDashes(link, 18, 1.7);
 
   if (searchGlass) {
     gsap.fromTo(
       searchGlass,
-      { x: 0, y: 0, rotate: -4 },
+      { x: -8, y: 10, rotate: -5 },
       {
-        x: 16,
-        y: 14,
-        rotate: 8,
-        duration: 1.5,
+        x: 12,
+        y: -8,
+        rotate: 7,
+        duration: 1.8,
         repeat: -1,
         yoyo: true,
         ease: 'sine.inOut',
@@ -722,12 +797,12 @@ function buildQa(root: Element) {
   if (sparkle) {
     gsap.fromTo(
       sparkle,
-      { scale: 0.6, opacity: 0.3, rotate: 0 },
+      { scale: 0.7, opacity: 0.35, rotate: 0 },
       {
-        scale: 1.15,
+        scale: 1.1,
         opacity: 1,
         rotate: 180,
-        duration: 1.6,
+        duration: 1.8,
         repeat: -1,
         yoyo: true,
         ease: 'sine.inOut',
@@ -736,25 +811,14 @@ function buildQa(root: Element) {
     );
   }
 
-  if (dot) {
-    // Sampled from the connector curve so the chunk visibly travels the link.
+  if (dot && link) {
+    // The chunk rides the connector curve itself, not hand-tuned coordinates.
+    const frames = pathFrames(link, 10, 0.13);
     gsap
-      .timeline({ repeat: -1, repeatDelay: 1 })
-      .fromTo(dot, { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0)
-      .to(
-        dot,
-        {
-          keyframes: [
-            { x: 21, y: -2, duration: 0.4 },
-            { x: 39, y: -6, duration: 0.4 },
-            { x: 56, y: -10, duration: 0.4 },
-            { x: 76, y: -12, duration: 0.4 },
-          ],
-          ease: 'sine.inOut',
-        },
-        0,
-      )
-      .to(dot, { opacity: 0, duration: 0.2 }, 1.4);
+      .timeline({ repeat: -1, repeatDelay: 1.1, delay: 0.9 })
+      .fromTo(dot, { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.2 }, 0)
+      .to(dot, { keyframes: frames, ease: 'none' }, 0.1)
+      .to(dot, { opacity: 0, scale: 0.4, duration: 0.2 });
   }
 }
 
@@ -766,37 +830,39 @@ function buildHandoff(root: Element) {
   const signal = one(root, '[data-signal]');
   const lines = pick(root, '[data-line]');
   const officer = one(root, '[data-officer]');
+  const lineWidths = lines.map((line) => Number(line.getAttribute('width') ?? 0));
 
-  gsap
-    .timeline({ defaults: { ease: 'power2.out', transformOrigin: '50% 50%' } })
+  sceneTimeline()
     .fromTo(
       avatar,
-      { opacity: 0, scale: 0.85 },
+      { opacity: 0, scale: 0.86 },
       { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(1.6)' },
     )
-    .fromTo(phone, { opacity: 0, x: 16 }, { opacity: 1, x: 0, duration: 0.5 }, 0.15)
-    .fromTo(arc, { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0.3)
+    .fromTo(phone, { opacity: 0, x: 14 }, { opacity: 1, x: 0, duration: 0.5 }, 0.12)
+    .fromTo(arc, { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0.25)
     .fromTo(
       lines,
-      { opacity: 0, scaleX: 0 },
-      { opacity: 1, scaleX: 1, duration: 0.3, stagger: 0.1, transformOrigin: '0% 50%' },
-      0.5,
+      { attr: { width: 0 } },
+      { attr: { width: (index: number) => lineWidths[index] }, duration: 0.3, stagger: 0.1 },
+      0.45,
     )
     .fromTo(
       officer,
       { opacity: 0, scale: 0.3 },
       { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(3)' },
-      0.8,
+      0.7,
     );
+
+  if (arc) flowDashes(arc, 18, 1.5);
 
   if (signal) {
     gsap.fromTo(
       signal,
-      { scale: 0.8, opacity: 0.6 },
+      { scale: 0.85, opacity: 0.5 },
       {
-        scale: 1.45,
+        scale: 1.2,
         opacity: 0,
-        duration: 1.8,
+        duration: 2.2,
         repeat: -1,
         ease: 'power1.out',
         transformOrigin: '50% 50%',
@@ -804,25 +870,14 @@ function buildHandoff(root: Element) {
     );
   }
 
-  if (send) {
-    // Sampled from the handoff arc: question leaves the member, lands on the desk.
+  if (send && arc) {
+    // The question leaves the avatar edge and lands on the phone along the arc.
+    const frames = pathFrames(arc, 12, 0.11);
     gsap
-      .timeline({ repeat: -1, repeatDelay: 0.8 })
-      .fromTo(send, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.25 }, 0)
-      .to(
-        send,
-        {
-          keyframes: [
-            { x: 32, y: -24, duration: 0.4 },
-            { x: 70, y: -32, duration: 0.4 },
-            { x: 106, y: -26, duration: 0.4 },
-            { x: 136, y: -6, duration: 0.4 },
-          ],
-          ease: 'sine.inOut',
-        },
-        0,
-      )
-      .to(send, { opacity: 0, scale: 0.6, duration: 0.25 }, 1.55);
+      .timeline({ repeat: -1, repeatDelay: 1, delay: 0.9 })
+      .fromTo(send, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.22 }, 0)
+      .to(send, { keyframes: frames, ease: 'none' }, 0.05)
+      .to(send, { opacity: 0, scale: 0.6, duration: 0.22 });
   }
 }
 
@@ -835,43 +890,48 @@ function buildRecords(root: Element) {
   const trend = one(root, '[data-trend]');
   const zap = one(root, '[data-zap]');
   const strip = one(root, '[data-strip]');
+  const stripDash = one<SVGPathElement>(root, '[data-flow]');
   const paid = one(root, '[data-paid]');
 
-  gsap
-    .timeline({ defaults: { ease: 'power2.out', transformOrigin: '50% 50%' } })
+  sceneTimeline()
     .fromTo(
       calendar,
-      { opacity: 0, scaleY: 0.9 },
-      { opacity: 1, scaleY: 1, duration: 0.5, transformOrigin: '50% 0%' },
+      { opacity: 0, scaleY: 0.92 },
+      { opacity: 1, scaleY: 1, duration: 0.5 },
     )
     .fromTo(
       hangers,
       { opacity: 0, scaleY: 0 },
-      { opacity: 1, scaleY: 1, duration: 0.3, stagger: 0.08, transformOrigin: '50% 100%' },
+      { opacity: 1, scaleY: 1, duration: 0.3, stagger: 0.08 },
       0.15,
     )
-    .fromTo(days, { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.3, stagger: 0.05 }, 0.4)
+    .fromTo(days, { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.3, stagger: 0.05 }, 0.35)
     .fromTo(
       dayChecks,
       { opacity: 0, scale: 0.2 },
-      { opacity: 1, scale: 1, duration: 0.4, stagger: 0.14, ease: 'back.out(3)' },
-      0.6,
+      { opacity: 1, scale: 1, duration: 0.4, stagger: 0.12, ease: 'back.out(3)' },
+      0.55,
     )
-    .fromTo(trend, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.4 }, 1)
-    .fromTo(strip, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 0.7)
+    .fromTo(strip, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5 }, 0.6)
+    .fromTo(trend, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.4 }, 0.95)
     .fromTo(
       paid,
       { opacity: 0, scale: 0.3 },
       { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(3)' },
-      1.25,
+      1.05,
     );
 
+  if (stripDash) flowDashes(stripDash, 18, 1.4);
+
   if (trend) {
-    gsap.fromTo(
-      trend,
-      { y: 0 },
-      { y: -4, duration: 1.2, repeat: -1, yoyo: true, ease: 'sine.inOut' },
-    );
+    gsap.to(trend, {
+      y: -4,
+      duration: 1.4,
+      delay: 1.5,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+    });
   }
 
   if (zap) {
@@ -891,14 +951,15 @@ function buildRecords(root: Element) {
   }
 
   // The visit chart grows, holds, then grows again.
-  const barsTimeline = gsap.timeline({ repeat: -1, repeatDelay: 2.4, delay: 0.35 });
+  const barsTimeline = gsap.timeline({ repeat: -1, repeatDelay: 3, delay: 0.4 });
   bars.forEach((bar, index) => {
     const height = Number(bar.getAttribute('height') ?? 0);
     const y = Number(bar.getAttribute('y') ?? 0);
+    gsap.set(bar, { attr: { height: 0, y: BAR_BASELINE } });
     barsTimeline.fromTo(
       bar,
-      { attr: { height: 0, y: y + height } },
-      { attr: { height, y }, duration: 0.7, ease: 'power3.out' },
+      { attr: { height: 0, y: BAR_BASELINE } },
+      { attr: { height, y }, duration: 0.65, ease: 'power3.out' },
       index * 0.09,
     );
   });

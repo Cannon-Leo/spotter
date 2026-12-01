@@ -1,0 +1,321 @@
+/* ==============================================================================
+ * Spotter Front Desk (/desk) Styles
+ * Uses semantic design tokens from styles/tokens.css for light/dark parity.
+ * ============================================================================== */
+
+.deskRoot {
+  min-height: 100vh;
+  width: 100%;
+  background-color: var(--color-background);
+  color: var(--color-on-background);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-6) var(--space-4);
+}
+
+.deskContainer {
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.loginContainer {
+  max-width: 440px;
+  width: 100%;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.topBar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-outline-color);
+}
+
+.brandGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brandBadge {
+  background-color: var(--color-secondary);
+  color: var(--color-on-secondary);
+  font-family: var(--typography-title-large-font-family);
+  font-size: var(--typography-title-small-font-size);
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.rolePill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--color-surface-container-high);
+  border: 1px solid var(--color-outline-color);
+  border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--typography-label-small-font-size);
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.staffMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--typography-body-small-font-size);
+  color: var(--color-on-surface-variant);
+}
+
+.logoutBtn {
+  background: transparent;
+  border: 1px solid var(--color-outline-color);
+  color: var(--color-on-surface);
+  font-size: var(--typography-label-medium-font-size);
+  font-weight: 600;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.logoutBtn:hover:not(:disabled) {
+  background: var(--color-surface-container-high);
+}
+
+.gridLayout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+}
+
+@media (min-width: 820px) {
+  .gridLayout {
+    grid-template-columns: 1.05fr 0.95fr;
+    align-items: start;
+  }
+}
+
+.card {
+  background-color: var(--color-surface-container-lowest);
+  border: 1px solid var(--color-outline-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-surface);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cardTitle {
+  font-family: var(--typography-headline-small-font-family);
+  font-size: var(--typography-title-large-font-size);
+  font-weight: 700;
+  margin: 0;
+  color: var(--color-on-background);
+}
+
+.cardSubtitle {
+  font-size: var(--typography-body-small-font-size);
+  color: var(--color-on-surface-variant);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+@media (max-width: 520px) {
+  .twoCol {
+    grid-template-columns: 1fr;
+  }
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.formLabel {
+  font-size: var(--typography-label-medium-font-size);
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.formInput,
+.formSelect {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-outline-color);
+  background-color: var(--color-surface-container-lowest);
+  color: var(--color-on-background);
+  font-size: var(--typography-body-medium-font-size);
+}
+
+.formInput:focus,
+.formSelect:focus {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 1px;
+}
+
+.submitBtn {
+  background-color: var(--color-secondary);
+  color: var(--color-on-secondary);
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--typography-label-large-font-size);
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: var(--space-2);
+}
+
+.submitBtn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.submitBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.errorBanner {
+  background-color: var(--color-error-container);
+  color: var(--color-on-error-container);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  font-size: var(--typography-body-small-font-size);
+  font-weight: 500;
+}
+
+.issuedBox {
+  background-color: var(--color-surface-container-high);
+  border: 1.5px solid var(--color-secondary);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.issuedHeader {
+  font-size: var(--typography-label-large-font-size);
+  font-weight: 700;
+  color: var(--color-secondary);
+  margin: 0;
+}
+
+.credentialRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  background-color: var(--color-surface-container-lowest);
+  border: 1px solid var(--color-outline-color);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+}
+
+.credentialLabel {
+  font-size: var(--typography-label-small-font-size);
+  color: var(--color-on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.credentialValue {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--typography-title-large-font-size);
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: var(--color-on-background);
+}
+
+.copyBtn {
+  background: transparent;
+  border: 1px solid var(--color-outline-color);
+  color: var(--color-on-surface);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--typography-label-small-font-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.copyBtn:hover {
+  background-color: var(--color-surface-container-high);
+}
+
+.securityNote {
+  font-size: var(--typography-body-small-font-size);
+  color: var(--color-on-surface-variant);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.memberList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.memberRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-outline-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-container-lowest);
+}
+
+.memberName {
+  font-weight: 600;
+  color: var(--color-on-background);
+  font-size: var(--typography-body-medium-font-size);
+}
+
+.memberMeta {
+  font-size: var(--typography-body-small-font-size);
+  color: var(--color-on-surface-variant);
+}
+
+.memberNumberTag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  font-size: var(--typography-body-small-font-size);
+  color: var(--color-secondary);
+}
+
+.statusBadge {
+  font-size: var(--typography-label-small-font-size);
+  font-weight: 600;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-outline-color);
+  color: var(--color-on-surface-variant);
+}

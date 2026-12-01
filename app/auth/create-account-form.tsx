@@ -119,7 +119,7 @@ export default function CreateAccountForm() {
       setTouched({ email: true, code: true, pin: true });
       if (invalidField === 'terms') setTermsWarning(true);
 
-      const fieldRefs: Record<string, React.RefObject<HTMLInputElement>> = {
+      const fieldRefs: Record<string, React.RefObject<HTMLInputElement | null>> = {
         email: emailRef,
         code: codeRef,
         pin: pinRef,
