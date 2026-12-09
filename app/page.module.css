@@ -246,15 +246,14 @@
   background-color: transparent;
   color: var(--color-on-background);
   border: 1px solid var(--color-outline-color);
-  padding: 0.9375rem 1.125rem;
-  border-radius: 0.5rem;
+  padding: 0.45rem 1rem;
+  border-radius: var(--radius-sm);
   font-family: var(--typography-label-large-font-family);
-  font-size: var(--typography-label-large-font-size);
-  line-height: var(--typography-label-large-line-height);
-  font-weight: var(--typography-label-large-font-weight);
-  letter-spacing: var(--typography-label-large-letter-spacing);
+  font-size: var(--typography-label-medium-font-size);
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard),
+              border-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .navSignOutBtn:hover {
@@ -909,3 +908,974 @@
   }
 }
 
+/* --------------------------------------------------------------------------
+ * Member Portal / Logged-in Dashboard (Reference Match)
+ * -------------------------------------------------------------------------- */
+.dashboardContainer {
+  max-width: 1040px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  margin-top: 9rem;
+  padding: var(--space-8) var(--space-6) var(--space-12);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 768px) {
+  .dashboardContainer {
+    padding: var(--space-4) var(--space-4) var(--space-8);
+  }
+}
+
+.dashboardCard {
+  background-color: var(--color-surface-container-lowest);
+  border: 1px solid var(--color-outline-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-surface);
+  padding: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  position: relative;
+}
+
+@media (max-width: 768px) {
+  .dashboardCard {
+    padding: var(--space-5);
+    gap: var(--space-5);
+  }
+}
+
+.dashboardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding-bottom: var(--space-2);
+}
+
+.userMeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.userName {
+  font-family: var(--typography-title-large-font-family);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-on-background);
+  letter-spacing: -0.02em;
+}
+
+.userEmail {
+  font-family: var(--typography-body-medium-font-family);
+  font-size: var(--typography-body-small-font-size);
+  color: var(--color-on-surface-variant);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.memberIdBadge {
+  /* The member number is the single solid primary fill in the dashboard, so it
+     reads as the member's identity chip rather than another button. Every value
+     comes from the primary role family: the fill, the on-colour, a ring mixed
+     from the two, and a shadow tinted with the on-colour. No literals. */
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 55%, var(--color-on-primary));
+  border-radius: var(--radius-full);
+  padding: 0.35rem 0.9rem;
+  font-family: var(--typography-label-large-font-family);
+  font-size: var(--typography-label-medium-font-size);
+  line-height: var(--typography-label-medium-line-height);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--typography-label-medium-letter-spacing);
+  display: inline-flex;
+  align-items: center;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-on-primary) 18%, transparent);
+}
+
+.dashboardSignOutBtn {
+  background-color: transparent;
+  color: var(--color-on-background);
+  border: 1px solid var(--color-outline-color);
+  padding: 0.45rem 1rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--typography-label-large-font-family);
+  font-size: var(--typography-label-medium-font-size);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard),
+              border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.dashboardSignOutBtn:hover {
+  background-color: var(--color-surface-container-high);
+  border-color: var(--color-secondary);
+}
+
+/* --------------------------------------------------------------------------
+ * Membership overview tiles
+ *
+ * Same card family as the question tiles below, with a deliberately different
+ * job: these are read-only figures, not controls. They take the same white
+ * surface, outline, radius, elevation and type scale as every other card, so
+ * the label and figure sit on the highest-contrast surface the system offers.
+ * They never lift on hover, so they cannot be mistaken for the tappable
+ * question tiles.
+ *
+ * Each tile keeps one different leading rule, taken from a contrast-safe role
+ * instead of the bright fills: the container text shades and secondary read
+ * clearly on both the white and dark card surfaces. The rules are decorative;
+ * the text itself uses the standard on-surface roles.
+ * -------------------------------------------------------------------------- */
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 900px) {
+  .metricsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .metricsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.metricTile {
+  --metric-accent: var(--color-on-primary-container);
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-surface-container-lowest);
+  border: 1px solid var(--color-outline-color);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-shadow: var(--elevation-card);
+}
+
+/* Accent on the leading edge. It is decoration, but it is taken from a
+   contrast-safe role so the four cards stay distinguishable in either theme. */
+.metricTile::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background-color: var(--metric-accent);
+}
+
+/* Membership tier: the primary container's text shade. */
+.metricTileTier {
+  --metric-accent: var(--color-on-primary-container);
+}
+
+/* Expiry: the secondary role. */
+.metricTileExpiry {
+  --metric-accent: var(--color-secondary);
+}
+
+/* Attendance: the tertiary container's text shade. */
+.metricTileAttendance {
+  --metric-accent: var(--color-on-tertiary-container);
+}
+
+/* Balance: a teal blended from the primary and secondary roles. It stays out
+   of the error role so the money tile never reads as a warning while nothing
+   is owed. */
+.metricTileBalance {
+  --metric-accent: color-mix(in srgb, var(--color-primary) 50%, var(--color-secondary));
+}
+
+.metricLabel {
+  font-family: var(--typography-label-small-font-family);
+  font-size: var(--typography-label-small-font-size);
+  line-height: var(--typography-label-small-line-height);
+  font-weight: var(--font-weight-bold);
+  /* The label-small tracking is tuned for sentence case; an all caps micro
+     label needs positive tracking to stay legible. */
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-on-surface-variant);
+}
+
+.metricValue {
+  font-family: var(--typography-title-medium-font-family);
+  font-size: var(--typography-title-medium-font-size);
+  line-height: var(--typography-title-medium-line-height);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--typography-title-medium-letter-spacing);
+  color: var(--color-on-background);
+  text-wrap: balance;
+}
+
+/* --------------------------------------------------------------------------
+ * Section: "Ask About The Gym"
+ *
+ * The question tiles are deliberately the same object as the marketing feature
+ * cards: same surface, outline, radius, padding, elevation and type scale, laid
+ * out on the same 6 track bento grid. A member who reads the public page and
+ * then signs in sees one card language, not two.
+ * -------------------------------------------------------------------------- */
+.qaSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.qaTitle {
+  font-family: var(--typography-headline-small-font-family);
+  font-size: var(--typography-headline-small-font-size);
+  line-height: var(--typography-headline-small-line-height);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--typography-headline-small-letter-spacing);
+  color: var(--color-on-background);
+}
+
+.qaSubtitle {
+  font-family: var(--typography-body-medium-font-family);
+  font-size: var(--typography-body-medium-font-size);
+  line-height: var(--typography-body-medium-line-height);
+  letter-spacing: var(--typography-body-medium-letter-spacing);
+  font-weight: var(--typography-body-medium-font-weight);
+  color: var(--color-on-surface-variant);
+  margin-bottom: var(--space-3);
+  max-width: 68ch;
+}
+
+.qaGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-5);
+  align-items: stretch;
+}
+
+.qaButton {
+  /* Base tile: two of six tracks, i.e. one third of the row. */
+  grid-column: span 2;
+  min-width: 0;
+  background-color: var(--color-surface-container-lowest);
+  /* White tile on the page: the outline carries the card boundary, so it uses
+     the stronger outline role rather than the near-invisible variant. */
+  border: 1px solid var(--color-outline-color);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  text-align: left;
+  box-shadow: var(--elevation-card);
+  cursor: pointer;
+  transition: border-color var(--motion-duration-slow) var(--motion-ease-standard),
+              box-shadow var(--motion-duration-slow) var(--motion-ease-standard),
+              background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.qaButton:hover {
+  border-color: var(--color-secondary);
+  box-shadow: var(--shadow-soft);
+}
+
+.qaButtonActive {
+  border-color: var(--color-secondary);
+  background-color: color-mix(in srgb, var(--color-secondary) 8%, var(--color-surface-container-lowest));
+  box-shadow: var(--shadow-soft);
+}
+
+/* Eight tiles: the closing row holds two, so both widen to half width and the
+ * grid closes flush, exactly like the marketing bento. */
+@media (min-width: 961px) {
+  .qaButton:nth-child(3n + 1):nth-last-child(2),
+  .qaButton:nth-child(3n + 1):nth-last-child(2) + .qaButton {
+    grid-column: span 3;
+  }
+
+  /* A lone final tile always closes the row rather than leaving a hole. */
+  .qaButton:last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 960px) {
+  .qaGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .qaButton {
+    grid-column: span 1;
+  }
+
+  /* Odd number of tiles: the odd one out closes the row. */
+  .qaButton:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .qaGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .qaButton {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Answer Display Box: a lifted sheet under the tile the member just tapped,
+ * built from the same tokens rather than a second, unrelated component. */
+.answerBox {
+  margin-top: var(--space-4);
+  background-color: var(--color-surface-container-high);
+  border: 1px solid var(--color-outline-color);
+  border-left: 4px solid var(--color-secondary);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-shadow: var(--elevation-card);
+  animation: fadeIn var(--motion-duration-normal) var(--motion-ease-standard);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.answerHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.answerQuestionTitle {
+  font-family: var(--typography-title-medium-font-family);
+  font-size: var(--typography-title-medium-font-size);
+  line-height: var(--typography-title-medium-line-height);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--typography-title-medium-letter-spacing);
+  color: var(--color-on-background);
+}
+
+.answerBadge {
+  /* Container/on-container pair guarantees the label stays legible in both
+     themes instead of a translucent tint over an unknown surface. */
+  background-color: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+  font-family: var(--typography-label-small-font-family);
+  font-size: var(--typography-label-small-font-size);
+  line-height: var(--typography-label-small-line-height);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--typography-label-small-letter-spacing);
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.answerText {
+  font-family: var(--typography-body-medium-font-family);
+  font-size: var(--typography-body-medium-font-size);
+  line-height: var(--typography-body-medium-line-height);
+  letter-spacing: var(--typography-body-medium-letter-spacing);
+  font-weight: var(--typography-body-medium-font-weight);
+  color: var(--color-on-background);
+  max-width: 72ch;
+  text-wrap: pretty;
+}
+
+.cardFooterRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-outline-variant);
+  margin-top: var(--space-2);
+}
+
+.footerNotice {
+  font-family: var(--typography-body-small-font-family);
+  font-size: var(--typography-body-small-font-size);
+  color: var(--color-on-surface-variant);
+}
+
+.managePasswordLink {
+  background: none;
+  border: none;
+  color: var(--color-on-background);
+  font-family: var(--typography-label-medium-font-family);
+  font-size: var(--typography-label-medium-font-size);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color var(--motion-duration-fast) var(--motion-ease-standard);
+  padding: 0;
+}
+
+.managePasswordLink:hover {
+  color: var(--color-secondary);
+}
+
+.navMemberName {
+  font-family: var(--typography-label-large-font-family);
+  font-size: var(--typography-label-medium-font-size);
+  font-weight: 600;
+  color: var(--color-on-background);
+  margin-right: 1.5rem;
+}
+
+@media (max-width: 768px) {
+  .navActions .navMemberName {
+    display: none;
+  }
+}
+
+
+/* --------------------------------------------------------------------------
+ * Self service profile: avatar, inline name edit, first-login modal
+ *
+ * The second Sign Out button in the dashboard header is gone. The picture is
+ * the identity control now: it shows a silhouette until a picture exists and
+ * opens the upload picker when clicked.
+ * -------------------------------------------------------------------------- */
+
+.userNameRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.nameEditBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-full);
+  background-color: transparent;
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard),
+              border-color var(--motion-duration-fast) var(--motion-ease-standard),
+              color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.nameEditBtn:hover {
+  background-color: var(--color-surface-container-high);
+  border-color: var(--color-outline-color);
+  color: var(--color-on-background);
+}
+
+.nameEditBtn:focus-visible,
+.avatarButton:focus-visible,
+.profileModalClose:focus-visible,
+.profileAvatarPicker:focus-visible,
+.profilePrimaryBtn:focus-visible,
+.profileSecondaryBtn:focus-visible,
+.nameEditSave:focus-visible,
+.nameEditCancel:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.nameEditForm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.nameEditInput {
+  min-width: 13rem;
+  max-width: 100%;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--color-outline-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-container-high);
+  color: var(--color-on-background);
+  font-family: var(--typography-body-medium-font-family);
+  font-size: 1rem;
+  outline: none;
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.nameEditInput:focus {
+  border-color: var(--color-secondary);
+}
+
+.nameEditSave,
+.nameEditCancel {
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--typography-label-large-font-family);
+  font-size: var(--typography-label-medium-font-size);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard),
+              opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.nameEditSave {
+  border: 1px solid var(--color-primary);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.nameEditCancel {
+  border: 1px solid var(--color-outline-color);
+  background-color: transparent;
+  color: var(--color-on-background);
+}
+
+.nameEditCancel:hover {
+  background-color: var(--color-surface-container-high);
+}
+
+.nameEditSave:disabled,
+.nameEditCancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.nameEditWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.nameEditDangerHint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1, 6px);
+  font-family: var(--typography-body-small-font-family);
+  font-size: var(--typography-body-small-font-size);
+  font-weight: 500;
+  line-height: var(--typography-body-small-line-height);
+  color: var(--color-error);
+}
+
+.nameEditDangerIcon {
+  flex: 0 0 auto;
+  width: 0.95rem;
+  height: 0.95rem;
+  stroke: var(--color-error);
+}
+
+.nameError {
+  font-family: var(--typography-body-small-font-family);
+  font-size: var(--typography-body-small-font-size);
+  color: var(--color-error);
+}
+
+.avatarButton {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0;
+  border: 1px solid var(--color-outline-color);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-container-high);
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard),
+              transform var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.avatarButton:hover {
+  border-color: var(--color-primary);
+  color: var(--color-on-background);
+}
+
+.avatarButton:active {
+  transform: scale(0.97);
+}
+
+.avatarImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+}
+
+.avatarFallbackIcon {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.avatarEditBadge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.hiddenFileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.profileBanner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-md);
+  background-color: var(--color-error-container);
+  color: var(--color-on-error-container);
+  font-family: var(--typography-body-small-font-family);
+  font-size: var(--typography-body-small-font-size);
+}
+
+.profileBannerClose {
+  padding: 0 0.2rem;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ---------- first login modal ---------- */
+
+.profileModalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background-color: color-mix(in srgb, var(--color-scrim) 55%, transparent);
+}
+
+.profileModal {
+  position: relative;
+  width: 100%;
+  max-width: 28rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: var(--space-6);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  color: var(--color-on-surface);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--color-shadow) 35%, transparent);
+}
+
+.profileModalClose {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background-color: transparent;
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+}
+
+.profileModalClose:hover {
+  background-color: var(--color-surface-container-high);
+  color: var(--color-on-background);
+}
+
+.profileModalTitle {
+  margin: 0 0 var(--space-2);
+  padding-right: 2rem;
+  font-family: var(--typography-title-large-font-family);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-on-background);
+}
+
+.profileModalText {
+  margin: 0 0 var(--space-4);
+  font-family: var(--typography-body-small-font-family);
+  font-size: var(--typography-body-small-font-size);
+  line-height: 1.5;
+  color: var(--color-on-surface-variant);
+}
+
+.profileModalForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.profileAvatarPickerWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.profileAvatarPicker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 6rem;
+  height: 6rem;
+  padding: 0;
+  border: 1px dashed var(--color-outline-color);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-container-high);
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard),
+              color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.profileAvatarPicker:hover {
+  border-color: var(--color-primary);
+  color: var(--color-on-background);
+}
+
+.profileAvatarPickerImage {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+}
+
+.profileAvatarPickerIcon {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+.profileAvatarPickerBadge {
+  position: absolute;
+  left: 50%;
+  bottom: -0.55rem;
+  transform: translateX(-50%);
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--typography-label-small-font-family);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.profileAvatarHint {
+  margin-top: var(--space-2);
+  font-family: var(--typography-body-small-font-family);
+  font-size: 11px;
+  color: var(--color-on-surface-variant);
+  text-align: center;
+}
+
+.profileField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.profileFieldLabel {
+  font-family: var(--typography-label-medium-font-family);
+  font-size: var(--typography-label-medium-font-size);
+  font-weight: 600;
+  color: var(--color-on-background);
+}
+
+.profileFieldInput {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--color-outline-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-container-high);
+  color: var(--color-on-background);
+  font-family: var(--typography-body-medium-font-family);
+  font-size: 1rem;
+  outline: none;
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.profileFieldInput:focus {
+  border-color: var(--color-secondary);
+}
+
+.profileModalError {
+  margin: 0;
+  font-family: var(--typography-body-small-font-family);
+  font-size: var(--typography-body-small-font-size);
+  color: var(--color-error);
+}
+
+.profileModalActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.profilePrimaryBtn {
+  flex: 1 1 auto;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--typography-label-large-font-family);
+  font-size: var(--typography-label-large-font-size);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profilePrimaryBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.profileSecondaryBtn {
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--color-outline-color);
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-on-background);
+  font-family: var(--typography-label-large-font-family);
+  font-size: var(--typography-label-large-font-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profileSecondaryBtn:hover {
+  background-color: var(--color-surface-container-high);
+}
+
+/* ---------- account deletion / danger zone ---------- */
+
+.accountDangerZone {
+  width: 100%;
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--color-error) 35%, var(--color-outline-variant));
+  border-radius: var(--radius-xl);
+  background-color: color-mix(in srgb, var(--color-error) 4%, var(--color-surface));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.accountDangerTitle {
+  margin: 0;
+  font-family: var(--typography-title-medium-font-family);
+  font-size: var(--typography-title-medium-font-size);
+  font-weight: 700;
+  color: var(--color-on-surface);
+}
+
+.accountDangerText {
+  margin: 0;
+  font-family: var(--typography-body-small-font-family);
+  font-size: var(--typography-body-small-font-size);
+  line-height: 1.6;
+  color: var(--color-on-surface-variant);
+}
+
+.accountDangerForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.accountDangerBtn {
+  align-self: flex-start;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-error);
+  font-family: var(--typography-label-large-font-family);
+  font-size: var(--typography-label-large-font-size);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.accountDangerBtn:hover {
+  background-color: color-mix(in srgb, var(--color-error) 10%, transparent);
+}
+
+.accountDangerBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

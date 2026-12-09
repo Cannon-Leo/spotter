@@ -1,0 +1,430 @@
+/* ==============================================================================
+ * Spotter Onboarding Styles (Education for the Platform)
+ * Focuses on educating new members on check-ins, grounded Q&A, and self-service
+ * Follows design tokens with strict contrast, responsive layout, and smooth transitions
+ * ============================================================================== */
+
+.onboardingRoot {
+  min-height: 100vh;
+  width: 100%;
+  background-color: var(--color-background);
+  color: var(--color-on-background);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4);
+  position: relative;
+  overflow-x: hidden;
+}
+
+.onboardingContainer {
+  max-width: 520px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  position: relative;
+  z-index: 1;
+}
+
+/* Header bar with Spotter logo & Skip option */
+.topBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-1);
+}
+
+.brandLogoBox {
+  background-color: var(--color-secondary);
+  color: var(--color-on-secondary);
+  font-family: var(--typography-title-large-font-family);
+  font-size: var(--typography-title-small-font-size);
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+}
+
+.skipButton {
+  background: transparent;
+  border: none;
+  color: var(--color-on-surface-variant);
+  font-family: var(--typography-body-small-font-family);
+  font-size: var(--typography-body-small-font-size);
+  font-weight: 500;
+  cursor: pointer;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  transition: color var(--motion-duration-fast) var(--motion-ease-standard),
+    background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.skipButton:hover:not(:disabled) {
+  color: var(--color-on-background);
+  background-color: var(--color-surface-container-high);
+}
+
+.skipButton:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.skipButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Main Card */
+.onboardingCard {
+  background-color: var(--color-surface-container-lowest);
+  border: 1px solid var(--color-outline-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.cardBody {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* Stepper Progress Bar */
+.progressSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.progressMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--typography-label-small-font-family);
+  font-size: var(--typography-label-small-font-size);
+  color: var(--color-on-surface-variant);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.trackBars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+
+.trackBar {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-container-high);
+  transition: background-color var(--motion-duration-standard) var(--motion-ease-standard);
+}
+
+.trackBarActive {
+  background-color: var(--color-secondary);
+}
+
+.trackBarCompleted {
+  background-color: var(--color-secondary);
+  opacity: 0.6;
+}
+
+/* Visual illustration container */
+.illustrationContainer {
+  background: var(--color-surface-container-high);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-outline-color);
+}
+
+.illustrationBadge {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+/* ==============================================================================
+ * Motion illustrations
+ * Line art only: every shape is stroked, never filled as an illustration.
+ * Colours come from the theme tokens so both modes stay in contrast.
+ * ============================================================================== */
+
+.scene {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  display: block;
+  fill: none;
+  stroke: var(--color-on-surface-variant);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Structural surfaces: cards, panels, key slots, icon chips. */
+.scenePanel,
+.sceneCard,
+.sceneSlot,
+.sceneChip {
+  fill: var(--color-surface-container-lowest);
+  stroke: var(--color-outline-color);
+  stroke-width: 1.7;
+}
+
+/* Typing caret under the active code slot. Animation-only, so hidden by default. */
+.sceneCaret {
+  fill: var(--color-secondary);
+  stroke: none;
+  opacity: 0;
+}
+
+/* Secondary structure: calendar header, chart axis, card copy. */
+.sceneLine {
+  stroke: var(--color-outline-color);
+  stroke-width: 1.7;
+}
+
+/* Handoff paths and connectors. */
+.sceneDash {
+  stroke: var(--color-outline-color);
+  stroke-dasharray: 4 5;
+  stroke-width: 1.7;
+}
+
+/* Accent marks: the code, the travelling chunk, the day dots. */
+.sceneDigit {
+  fill: var(--color-secondary);
+  stroke: none;
+  font-family: var(--typography-title-large-font-family);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.sceneDot {
+  fill: var(--color-secondary);
+  stroke: none;
+}
+
+.sceneScan {
+  fill: none;
+  stroke: var(--color-secondary);
+  stroke-width: 2;
+}
+
+.sceneBar {
+  fill: none;
+  stroke: var(--color-secondary);
+  stroke-width: 1.7;
+}
+
+.sceneTrend,
+.sceneDayCheck {
+  stroke: var(--color-secondary);
+}
+
+/* Confirmation stamps - pure outline. */
+.sceneBadgeOutline {
+  fill: var(--color-surface-container-lowest);
+  stroke: var(--color-secondary);
+  stroke-width: 1.8;
+}
+
+.sceneBadgeFill {
+  fill: none;
+  stroke: var(--color-secondary);
+  stroke-width: 1.8;
+}
+
+.sceneBadgeHalo {
+  fill: none;
+  stroke: var(--color-secondary);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+  opacity: 0.4;
+}
+
+.sceneBadgeGlyph {
+  stroke: var(--color-secondary);
+}
+
+.sceneHighlightGlyph,
+.sceneSparkle {
+  stroke: var(--color-secondary);
+}
+
+/* Looping accents. */
+.scenePulse,
+.sceneClockRing {
+  stroke: var(--color-secondary);
+  stroke-width: 1.6;
+  opacity: 0.5;
+}
+
+.tagPill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--color-surface-container-lowest);
+  border: 1px solid var(--color-outline-color);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  font-size: var(--typography-body-small-font-size);
+  font-weight: 600;
+  color: var(--color-on-surface);
+  max-width: 100%;
+  text-align: center;
+}
+
+.tagPill svg {
+  flex-shrink: 0;
+}
+
+/* Slide Content */
+.slideContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.slideTitle {
+  font-family: var(--typography-headline-small-font-family);
+  font-size: var(--typography-headline-small-font-size);
+  font-weight: 700;
+  color: var(--color-on-background);
+  line-height: 1.25;
+  margin: 0;
+  /* Every step reserves two title lines so the card height never jumps. */
+  min-height: 2.5em;
+}
+
+.slideDescription {
+  font-family: var(--typography-body-medium-font-family);
+  font-size: var(--typography-body-medium-font-size);
+  color: var(--color-on-surface-variant);
+  line-height: 1.5;
+  margin: 0;
+  min-height: 3em;
+}
+
+/* Feature bullets list */
+.featureList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  /* Tallest list in the flow; reserves space so the controls stay put. */
+  min-height: 90px;
+}
+
+.featureItem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-family: var(--typography-body-small-font-family);
+  font-size: var(--typography-body-small-font-size);
+  color: var(--color-on-surface);
+  line-height: 1.4;
+}
+
+.featureCheckIcon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--color-secondary);
+  margin-top: 2px;
+}
+
+/* Controls */
+.controlsRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-outline-color);
+}
+
+.backButton {
+  background: transparent;
+  border: 1px solid var(--color-outline-color);
+  color: var(--color-on-surface);
+  font-family: var(--typography-label-large-font-family);
+  font-size: var(--typography-label-large-font-size);
+  font-weight: 600;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.backButton:hover:not(:disabled) {
+  background-color: var(--color-surface-container-high);
+}
+
+.backButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.primaryButton {
+  background-color: var(--color-secondary);
+  color: var(--color-on-secondary);
+  border: none;
+  font-family: var(--typography-label-large-font-family);
+  font-size: var(--typography-label-large-font-size);
+  font-weight: 600;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  transition: filter var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.primaryButton:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.primaryButton:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.primaryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .cardBody {
+    padding: var(--space-4);
+  }
+
+  .illustrationContainer {
+    padding: var(--space-4);
+  }
+
+  .slideTitle {
+    font-size: var(--typography-title-large-font-size);
+  }
+}
