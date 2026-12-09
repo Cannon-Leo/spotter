@@ -4,6 +4,11 @@ import {
   deskCreateMemberSchema,
   deskLoginSchema,
 } from '../src/server/validation/schemas.ts';
+import {
+  STAFF_SESSION_COOKIE,
+  decideDeskAccess,
+} from '../src/server/auth/staff-guard.ts';
+import { isSameOriginRequest } from '../src/server/http/same-origin.ts';
 
 test('deskLoginSchema normalizes email to lowercase and requires 8+ char password', () => {
   const valid = deskLoginSchema.safeParse({
@@ -72,7 +77,7 @@ test('deskCreateMemberSchema validates intending member input and rejects unsafe
 });
 
 test('staff authorization permits active DESK/OWNER only and isolates cookie name from member session', () => {
-  const STAFF_COOKIE = 'spotter_staff_session';
+  const STAFF_COOKIE = STAFF_SESSION_COOKIE;
   const MEMBER_COOKIE = 'spotter_member_session';
   assert.notEqual(STAFF_COOKIE, MEMBER_COOKIE);
 
@@ -86,4 +91,62 @@ test('staff authorization permits active DESK/OWNER only and isolates cookie nam
   assert.equal(canAccessDesk({ active: true, role: 'MEMBER' }), false);
   assert.equal(canAccessDesk({ active: true, role: 'DESK' }), true);
   assert.equal(canAccessDesk({ active: true, role: 'OWNER' }), true);
+});
+
+test('desk guard keeps sign in reachable and blocks unauthenticated desk routes', () => {
+  assert.deepEqual(decideDeskAccess('/desk/login', false), { action: 'allow' });
+  assert.deepEqual(decideDeskAccess('/api/desk/login', false), { action: 'allow' });
+
+  assert.deepEqual(decideDeskAccess('/desk', false), {
+    action: 'redirect',
+    to: '/desk/login',
+  });
+  assert.deepEqual(decideDeskAccess('/desk/', false), {
+    action: 'redirect',
+    to: '/desk/login',
+  });
+  assert.deepEqual(decideDeskAccess('/api/desk/members', false), {
+    action: 'unauthorized',
+  });
+
+  assert.deepEqual(decideDeskAccess('/desk', true), { action: 'allow' });
+  assert.deepEqual(decideDeskAccess('/api/desk/members', true), {
+    action: 'allow',
+  });
+});
+
+test('state changing desk requests are refused unless the Origin matches the host', () => {
+  const same = {
+    headers: new Headers({
+      origin: 'https://desk.spotter.gym',
+      host: 'desk.spotter.gym',
+    }),
+  };
+  assert.equal(isSameOriginRequest(same), true);
+
+  const sameBehindProxy = {
+    headers: new Headers({
+      origin: 'https://desk.spotter.gym',
+      'x-forwarded-host': 'desk.spotter.gym, internal-proxy',
+    }),
+  };
+  assert.equal(isSameOriginRequest(sameBehindProxy), true);
+
+  const crossSite = {
+    headers: new Headers({
+      origin: 'https://evil.example',
+      host: 'desk.spotter.gym',
+    }),
+  };
+  assert.equal(isSameOriginRequest(crossSite), false);
+
+  const missingOrigin = {
+    headers: new Headers({ host: 'desk.spotter.gym' }),
+  };
+  assert.equal(isSameOriginRequest(missingOrigin), false);
+
+  const nullOrigin = {
+    headers: new Headers({ origin: 'null', host: 'desk.spotter.gym' }),
+  };
+  assert.equal(isSameOriginRequest(nullOrigin), false);
 });

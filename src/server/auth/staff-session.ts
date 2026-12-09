@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import crypto from 'crypto';
 import { prisma } from '../db/client';
+import { STAFF_SESSION_COOKIE } from './staff-guard';
 
 /**
  * Isolated staff session handling (PRD 6.8, 6.9, 8.3).
@@ -10,7 +11,7 @@ import { prisma } from '../db/client';
  * - Never shares a cookie name, table, or helper with `src/server/auth/session.ts`.
  * - Only active staff with role DESK or OWNER can hold a valid desk session.
  */
-export const STAFF_SESSION_COOKIE = 'spotter_staff_session';
+export { STAFF_SESSION_COOKIE };
 
 export type DeskStaffRole = 'DESK' | 'OWNER';
 

@@ -3,10 +3,18 @@ import { setStaffSession } from '@/server/auth/staff-session';
 import { authenticateDeskStaff } from '@/server/staff/desk';
 import { deskLoginSchema, formatZodError } from '@/server/validation/schemas';
 import { RATE_LIMITS, withRateLimit } from '@/server/http/rate-limit';
+import { isSameOriginRequest } from '@/server/http/same-origin';
 
 export const dynamic = 'force-dynamic';
 
 async function handlePost(req: NextRequest) {
+  if (!isSameOriginRequest(req)) {
+    return NextResponse.json(
+      { error: 'Cross-site request rejected.' },
+      { status: 403 }
+    );
+  }
+
   try {
     let rawBody: unknown;
     try {

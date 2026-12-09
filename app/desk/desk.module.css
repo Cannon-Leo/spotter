@@ -58,6 +58,21 @@
   border-radius: var(--radius-sm);
 }
 
+.brandLink {
+  display: inline-flex;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.brandLink:hover .brandBadge {
+  filter: brightness(1.08);
+}
+
+.brandLink:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
 .rolePill {
   display: inline-flex;
   align-items: center;

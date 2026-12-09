@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import styles from '../desk.module.css';
 
@@ -50,7 +51,9 @@ export default function DeskLoginForm() {
   return (
     <section className={styles.card}>
       <div className={styles.brandGroup}>
-        <span className={styles.brandBadge}>SPOTTER DESK</span>
+        <Link href="/" className={styles.brandLink} aria-label="Spotter home">
+          <span className={styles.brandBadge}>SPOTTER DESK</span>
+        </Link>
         <span className={styles.rolePill}>Staff Only</span>
       </div>
 

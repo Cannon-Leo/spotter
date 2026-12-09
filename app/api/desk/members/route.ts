@@ -9,6 +9,7 @@ import {
   formatZodError,
 } from '@/server/validation/schemas';
 import { RATE_LIMITS, withRateLimit } from '@/server/http/rate-limit';
+import { isSameOriginRequest } from '@/server/http/same-origin';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +35,13 @@ export async function GET() {
 }
 
 async function handlePost(req: NextRequest) {
+  if (!isSameOriginRequest(req)) {
+    return NextResponse.json(
+      { error: 'Cross-site request rejected.' },
+      { status: 403 }
+    );
+  }
+
   const staff = await getStaffSession();
   if (!staff) {
     return NextResponse.json(

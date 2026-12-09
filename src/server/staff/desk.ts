@@ -87,6 +87,25 @@ async function allocateUniqueMemberNumber(gymId: string): Promise<string> {
   throw new Error('Could not allocate a unique 6-digit member number.');
 }
 
+const MEMBER_NUMBER_RETRIES = 6;
+
+/**
+ * Two requests can pick the same random number between the uniqueness check
+ * and the insert. The database constraint is the real guard; this lets the
+ * create retry with a fresh number instead of surfacing a 500 to the desk.
+ */
+function isUniqueViolationOn(err: unknown, field: string): boolean {
+  if (typeof err !== 'object' || err === null) return false;
+  const candidate = err as { code?: string; meta?: { target?: unknown } };
+  if (candidate.code !== 'P2002') return false;
+
+  const target = candidate.meta?.target;
+  if (Array.isArray(target)) {
+    return target.some((part) => String(part).includes(field));
+  }
+  return typeof target === 'string' && target.includes(field);
+}
+
 function startOfTodayUtc(): Date {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -148,50 +167,89 @@ export async function createMemberWithCode(
     }
   }
 
-  const memberNumber = await allocateUniqueMemberNumber(staff.gymId);
   const plainCode = generateActivationCode();
   const codeHash = hashActivationCode(plainCode);
   const expiresAt = new Date(Date.now() + CODE_TTL_MS);
   const joinedAt = startOfTodayUtc();
   const expiryDate = addDaysUtc(joinedAt, input.days);
 
-  const created = await prisma.$transaction(async (tx) => {
-    const member = await tx.member.create({
-      data: {
-        gymId: staff.gymId,
-        memberNumber,
-        firstName: input.firstName,
-        lastName: input.lastName,
-        phone: input.phone,
-        email: input.email ?? null,
-        tier: input.tier,
-        joinedAt,
-        expiryDate,
-      },
-      select: {
-        id: true,
-        memberNumber: true,
-        firstName: true,
-        lastName: true,
-        tier: true,
-        expiryDate: true,
-        activatedAt: true,
-        createdAt: true,
-      },
-    });
+  let created:
+    | {
+        id: string;
+        memberNumber: string;
+        firstName: string;
+        lastName: string;
+        tier: 'BASIC' | 'PREMIUM';
+        expiryDate: Date;
+        activatedAt: Date | null;
+        createdAt: Date;
+      }
+    | null = null;
+  let lastAllocationError: unknown = null;
 
-    await tx.activationCode.create({
-      data: {
-        memberId: member.id,
-        codeHash,
-        issuedByStaffId: staff.staffId,
-        remote: false,
-        expiresAt,
-      },
-    });
+  for (let attempt = 0; attempt < MEMBER_NUMBER_RETRIES && !created; attempt += 1) {
+    const memberNumber = await allocateUniqueMemberNumber(staff.gymId);
 
-    return member;
-  });
+    try {
+      created = await prisma.$transaction(async (tx) => {
+        const member = await tx.member.create({
+          data: {
+            gymId: staff.gymId,
+            memberNumber,
+            firstName: input.firstName,
+            lastName: input.lastName,
+            phone: input.phone,
+            email: input.email ?? null,
+            tier: input.tier,
+            joinedAt,
+            expiryDate,
+          },
+          select: {
+            id: true,
+            memberNumber: true,
+            firstName: true,
+            lastName: true,
+            tier: true,
+            expiryDate: true,
+            activatedAt: true,
+            createdAt: true,
+          },
+        });
+
+        await tx.activationCode.create({
+          data: {
+            memberId: member.id,
+            codeHash,
+            issuedByStaffId: staff.staffId,
+            remote: false,
+            expiresAt,
+          },
+        });
+
+        return member;
+      });
+    } catch (err) {
+      if (isUniqueViolationOn(err, 'memberNumber')) {
+        lastAllocationError = err;
+        continue;
+      }
+      if (isUniqueViolationOn(err, 'email')) {
+        return {
+          ok: false,
+          status: 409,
+          error: 'A member with that email address already exists in this gym.',
+        };
+      }
+      throw err;
+    }
+  }
+
+  if (!created) {
+    throw (
+      lastAllocationError ??
+      new Error('Could not allocate a unique 6-digit member number.')
+    );
+  }
 
   return {
     ok: true,
